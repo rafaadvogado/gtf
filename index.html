@@ -67,6 +67,8 @@ body.preso nav{z-index:4}
 .av.rosto{background-color:#160a2b;background-repeat:no-repeat}
 .perfil .ph{display:flex;gap:14px;align-items:center;margin-bottom:14px}.perfil h2{font-size:22px}
 .stt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.stt>div{background:#100621;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid}.stt span{font-size:12px;color:var(--mut)}.stt b{font-family:Bungee;font-size:20px;font-weight:400;color:var(--ink)}.stt b.cashv{color:var(--cash)}.stt small{font-size:12px;color:var(--mut)}
+.btn.sm{padding:6px 10px;min-height:36px;font-size:13px;border-radius:12px;box-shadow:0 3px 0 #a3134f}.btn.alt.sm{box-shadow:0 3px 0 #128b80}
+.bar h2{flex:1 0 auto}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -196,7 +198,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 .feed ul{padding:0;margin:0}
 </style>
 <section id="tab-ranking" hidden>
-<div class="bar"><h2>Ranking</h2><button class="btn" id="shareRk" style="padding:8px 14px;min-height:44px">Compartilhar</button><button class="btn alt" id="invite" style="padding:8px 14px;min-height:44px">+ Convidar</button></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="semana">Da semana</button><button class="chip" data-rm="cash">Carteira</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
+<div class="bar"><h2>Ranking</h2><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" id="shareRk">Compartilhar</button><button class="btn alt sm" id="invite">+ Convidar</button></div></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="semana">Da semana</button><button class="chip" data-rm="cash">Carteira</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
 <div class="famPic" data-fotobox hidden><img data-foto alt="A família Souza"><b>Família Souza</b></div>
 <div id="rInfo" style="margin:-4px 0 10px"></div>
 <div class="rank" id="rList"></div>
