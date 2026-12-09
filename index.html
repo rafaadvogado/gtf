@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GTF Souza City</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Souza City">
+<meta name="theme-color" content="#160a2b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brincalhão, game de ação de verão, mas limpo para usar todo dia
+   IDEA: o HUD de um jogo de mundo aberto — saldo, estrelas, lista de missões
+   PICTURE: pôr do sol neon com palmeiras e skyline atrás do HUD; a lista de missões é o resto
+   COLOUR/TYPE: roxo noturno, rosa neon, laranja de sol, turquesa; Bungee + Rubik
+   LAYOUT: cena + HUD no topo, abas embaixo (polegar), uma coluna até 720px */
+:root{color-scheme:dark;--bg:#160a2b;--panel:#241240;--line:#3a2160;--ink:#fff4fb;--mut:#c4b0e2;--pink:#ff3d8b;--sun:#ff9a3c;--teal:#22e3d0;--cash:#7dffa8;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,.bung{font-family:Bungee,Impact,sans-serif;font-weight:400;letter-spacing:.5px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{position:relative;height:clamp(190px,34vh,260px);overflow:hidden;background:linear-gradient(#2b0f55,#7a1f7a 55%,#ff5f6d 80%,#ffb347)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;padding-top:max(14px,env(safe-area-inset-top))!important;max-width:720px;margin:0 auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.me{display:flex;align-items:center;gap:10px;background:rgba(22,10,43,.72);border:2px solid rgba(255,255,255,.18);border-radius:40px;padding:5px 14px 5px 5px;min-height:48px;backdrop-filter:blur(6px)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:Bungee;font-size:16px;color:#160a2b;flex:none}
+.me b{display:block;font-size:15px;line-height:1.1}.me small{color:var(--mut);font-size:13px}
+.stats{text-align:right;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.5)}
+.cash{font-family:Bungee;font-size:clamp(26px,7vw,36px);color:var(--cash);line-height:1;-webkit-text-stroke:1px #0b3d1f}
+.stars{font-size:22px;letter-spacing:2px;color:var(--gold);margin-top:4px}.stars i{font-style:normal;opacity:.28}.stars i.on{opacity:1}
+.lvl{font-size:13px;color:#fff;margin-top:2px}
+.title{position:absolute;left:0;right:0;bottom:12px;max-width:720px;margin:0 auto;padding:0 16px}
+.title h1{margin:0;font-size:clamp(28px,8vw,44px);line-height:1;color:#fff;text-shadow:3px 3px 0 var(--pink),6px 6px 0 rgba(0,0,0,.35)}
+.title p{margin:4px 0 0;color:#ffe6f2;font-size:14px}
+</style>
+<style>
+.splash{position:fixed;inset:0;z-index:50;background:#160a2b;display:grid;place-items:center;transition:opacity .5s}
+.splash [data-fotobox]+div{position:relative}.splash [data-fotobox]:not([hidden])+div{display:none}
+.splash img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.splash.out{opacity:0;pointer-events:none}
+.splash .ld{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.4)}.splash .ld i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--sun));animation:ld 1.8s ease-out forwards}
+@keyframes ld{to{width:100%}}
+.famPic{position:relative;border-radius:20px;overflow:hidden;border:2px solid var(--pink);aspect-ratio:4/3;margin-bottom:14px}
+.famPic img{width:100%;height:100%;object-fit:cover;object-position:center 12%}
+.famPic b{position:absolute;left:12px;bottom:10px;font-family:Bungee;font-size:22px;color:#fff;text-shadow:2px 2px 0 var(--pink),0 2px 10px #000}
+</style>
+<div class="splash" id="splash" role="button" aria-label="Pular abertura"><div data-fotobox hidden style="position:absolute;inset:0"><img data-foto alt="A família Souza"></div><div class="bung" style="font-size:40px;color:#fff;text-shadow:3px 3px 0 #ff3d8b;text-align:center;line-height:1.05">Souza<br>City</div><div class="ld"><i></i></div></div>
+<header class="hero">
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".6" stop-color="#ff7b54"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient>
+<mask id="sm"><rect width="400" height="200" fill="#fff"/><g fill="#000"><rect y="118" width="400" height="3"/><rect y="128" width="400" height="4"/><rect y="139" width="400" height="5"/><rect y="151" width="400" height="6"/></g></mask>
+<g id="palm"><path d="M0 0 C4 -30 2 -60 10 -92" stroke="#1a0730" stroke-width="5" fill="none"/><g fill="#1a0730" transform="translate(10 -92)"><path d="M0 0 C-14 -10 -32 -6 -44 6 C-30 -2 -16 -2 0 4Z"/><path d="M0 0 C14 -12 34 -8 46 4 C32 -2 16 -2 0 4Z"/><path d="M0 0 C-6 -16 -22 -26 -36 -24 C-22 -18 -10 -10 0 2Z"/><path d="M0 0 C8 -16 26 -24 38 -20 C24 -16 12 -8 0 2Z"/><path d="M0 0 C-2 -14 2 -26 8 -32 C6 -20 4 -10 2 2Z"/></g></g>
+</defs>
+<circle cx="200" cy="140" r="62" fill="url(#sg)" mask="url(#sm)"/>
+<g fill="#2a0c4a"><rect x="40" y="120" width="22" height="60"/><rect x="66" y="104" width="16" height="76"/><rect x="86" y="128" width="26" height="52"/><rect x="262" y="112" width="18" height="68"/><rect x="284" y="96" width="14" height="84"/><rect x="302" y="124" width="30" height="56"/><rect x="336" y="116" width="20" height="64"/></g>
+<g fill="#ffd9a8" opacity=".55"><rect x="69" y="110" width="3" height="3"/><rect x="75" y="118" width="3" height="3"/><rect x="287" y="104" width="3" height="3"/><rect x="291" y="116" width="3" height="3"/><rect x="306" y="132" width="3" height="3"/><rect x="340" y="124" width="3" height="3"/></g>
+<rect y="168" width="400" height="32" fill="#1d0838"/>
+<g stroke="#ff3d8b" stroke-width="1" opacity=".6"><line x1="0" y1="174" x2="400" y2="174"/><line x1="0" y1="182" x2="400" y2="182"/><line x1="0" y1="193" x2="400" y2="193"/></g>
+<use href="#palm" transform="translate(18 196) scale(1.15)"/><use href="#palm" transform="translate(372 198) scale(-1.25 1.25)"/><use href="#palm" transform="translate(352 196) scale(-.8 .8)"/>
+</svg>
+<div class="hud">
+<button class="me" id="meBtn" aria-label="Trocar jogador"><span class="av" id="meAv">?</span><span><b id="meName">Escolha</b><small>trocar jogador</small></span></button>
+<div class="stats"><div class="cash" id="meCash">$0</div><div class="stars" id="meStars"></div><div class="lvl" id="meLvl"></div></div>
+</div>
+<div class="title"><h1>Souza City</h1><p id="sub">GTF · Grande Tarefa Familiar</p></div>
+</header>
+
+<style>
+.bar{display:flex;gap:8px;align-items:center;margin:18px 0 12px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:22px;flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:2px solid var(--line);background:transparent;border-radius:30px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:500}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn{border:0;border-radius:14px;padding:12px 18px;min-height:46px;font-weight:700;background:var(--pink);color:#fff;box-shadow:0 4px 0 #a3134f}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a3134f}
+.btn.alt{background:var(--teal);color:#0c2b2a;box-shadow:0 4px 0 #128b80}
+.btn.ghost{background:transparent;border:2px solid var(--line);box-shadow:none;color:var(--ink)}
+.list{display:grid;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.card.done{opacity:.55}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:#3a2160;color:var(--mut);margin-right:4px}
+.card h3{margin:0 0 4px;font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mut)}
+.rew{font-family:Bungee;color:var(--cash);font-size:17px;white-space:nowrap;text-align:right}
+.rew .stars{font-size:13px;margin:0;text-shadow:none}
+.go{width:48px;height:48px;border-radius:50%;border:3px solid var(--teal);background:transparent;display:grid;place-items:center;flex:none}
+.go svg{width:22px;height:22px;stroke:var(--teal);fill:none;stroke-width:3}
+.go.ok{background:var(--teal)}.go.ok svg{stroke:#160a2b}
+.go:disabled,.btn:disabled{opacity:.4;cursor:default}
+.empty{text-align:center;padding:28px 16px;color:var(--mut);border:2px dashed var(--line);border-radius:18px}
+.x{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;padding:6px 0;min-height:32px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+[hidden]{display:none!important}
+.tag.late{background:var(--pink);color:#fff}.tag.soon{background:var(--sun);color:#2b0f00}
+.boss{margin-top:16px;border-radius:20px;padding:16px;background:linear-gradient(135deg,#3b0d4f,#5a1240);border:2px solid var(--pink);box-shadow:0 0 0 4px rgba(255,61,139,.15)}
+.boss h3{margin:8px 0 10px;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.boss.eb{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border-style:dashed;box-shadow:none}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hp{height:16px;border-radius:8px;background:#100621;border:2px solid #000;overflow:hidden;margin-bottom:6px}.hp i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--sun));transition:width .4s}
+.dbx{margin:28px 0 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+</style>
+<main class="wrap">
+<section id="tab-missoes">
+<div class="bar"><h2>Missões</h2><button class="btn" data-new="mission">+ Nova missão</button></div>
+<div id="boss"></div>
+<div class="chips" id="mFilter" style="margin-top:16px"></div>
+<div class="list" id="mList" style="margin-top:12px"></div>
+</section>
+
+<style>
+.add{display:flex;gap:8px;margin-bottom:12px}
+.add input{flex:1;min-width:0}
+input,select{background:#100621;border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px;width:100%}
+.gsec{margin:16px 0 6px;font-size:13px;font-weight:700;color:var(--sun)}
+.gi{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 10px;min-height:54px;margin-bottom:6px}
+.gi .go{width:38px;height:38px;border-width:2px}
+.gi span{flex:1;overflow-wrap:anywhere}.gi.got span{text-decoration:line-through;color:var(--mut)}
+.gi .q{font-family:Bungee;font-size:14px;color:var(--teal);white-space:nowrap}
+</style>
+<section id="tab-mercado" hidden>
+<div class="bar"><h2>Mercado</h2></div>
+<form class="add" id="gForm"><input id="gName" placeholder="Ex.: leite, 2 pacotes de arroz" aria-label="Item" autocomplete="off"><select id="gSec" aria-label="Seção" style="width:auto"></select><button class="btn alt" aria-label="Adicionar">+</button></form>
+<div id="gList"></div>
+<div id="gDone" style="margin-top:14px"></div>
+</section>
+
+<style>
+.rank{display:grid;gap:10px}
+.rk{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center}
+.pos{font-family:Bungee;font-size:24px;width:30px;text-align:center;color:var(--mut)}
+.rk:first-child .pos{color:var(--gold)}
+.bar2{height:10px;border-radius:6px;background:#100621;overflow:hidden;margin-top:6px}.bar2 i{display:block;height:100%;border-radius:6px}
+.feed{margin-top:22px}.feed li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;list-style:none}
+.feed ul{padding:0;margin:0}
+</style>
+<section id="tab-ranking" hidden>
+<div class="bar"><h2>Ranking</h2><div class="chips" id="rMode"><button class="chip on" data-rm="cash">Mais rico</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
+<div class="famPic" data-fotobox hidden><img data-foto alt="A família Souza"><b>Família Souza</b></div>
+<div class="rank" id="rList"></div>
+<div class="feed"><h2 class="bung" style="font-size:18px;margin:0 0 6px">Últimas façanhas</h2><ul id="feed"></ul></div>
+</section>
+
+<section id="tab-loja" hidden>
+<div class="bar"><h2>Loja</h2><button class="btn" data-new="reward">+ Prêmio</button></div>
+<p class="note" style="margin-top:-4px">Troque seu dinheiro de missão por recompensas combinadas em família.</p>
+<div class="list" id="lList" style="margin-top:12px"></div>
+</section>
+<p class="note" id="mode" style="text-align:center;margin:24px 0"></p>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(16,6,33,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{background:none;border:0;padding:10px 4px 12px;min-height:60px;color:var(--mut);font-size:12px;font-weight:700;display:grid;justify-items:center;gap:3px}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--pink)}
+.sheet{position:fixed;inset:0;background:rgba(8,2,18,.7);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.open{display:flex}
+.pane{background:var(--panel);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;border:1px solid var(--line)}
+.pane h2{margin:0 0 14px;font-size:22px}
+.pane label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.pick button{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;border:2px solid var(--line);background:#100621;min-height:52px;text-align:left}
+.pick button.on{border-color:var(--pink)}
+.starpick button{background:none;border:0;font-size:30px;color:var(--gold);min-width:44px;min-height:44px;padding:0}
+.starpick button.off{opacity:.25}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff4fb;color:#160a2b;padding:10px 16px;border-radius:14px;font-weight:700;display:none;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:92vw}
+.toast button{background:none;border:0;color:var(--pink);font-weight:700;min-height:36px}
+.win{position:fixed;inset:0;display:none;place-items:center;z-index:30;pointer-events:none;background:radial-gradient(circle,rgba(22,10,43,.25),rgba(22,10,43,.85))}
+.win.show{display:grid;animation:fade 2.2s forwards}
+.win div{text-align:center}
+.win b{display:block;font-family:Bungee;font-size:clamp(34px,10vw,64px);color:var(--sun);line-height:1;text-shadow:4px 4px 0 var(--pink);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.win span{display:block;font-family:Bungee;font-size:32px;color:var(--cash);margin-top:10px}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+@keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
+</style>
+<nav><div id="nav">
+<button data-tab="missoes" class="on"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 16.8 6.1 20l1.3-6.5L2.5 8.9l6.6-.8z"/></svg>Missões</button>
+<button data-tab="mercado"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Mercado</button>
+<button data-tab="ranking"><svg viewBox="0 0 24 24"><path d="M4 20V12h4v8M10 20V6h4v14M16 20v-5h4v5"/></svg>Ranking</button>
+<button data-tab="loja"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1z"/></svg>Loja</button>
+</div></nav>
+
+<div class="sheet" id="sheet"><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
+<div class="win" id="win"><div><b id="winT">Missão cumprida</b><span id="winC"></span></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const nextSunday=()=>{const d=new Date();d.setDate(d.getDate()+(7-d.getDay())%7);return ymd(d)};
+const dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+const money=n=>'$'+Math.round(n).toLocaleString('pt-BR');
+const COLORS=['#ff3d8b','#22e3d0','#ff9a3c','#b6f24a','#a98bff','#ffd23f'];
+const CATS=['Casa','Mercado','Escola','Trabalho','Pessoal','Família','Saúde'];
+const SECS=['Hortifruti','Padaria','Açougue','Frios e laticínios','Mercearia','Bebidas','Limpeza','Higiene','Outros'];
+const S={players:[],missions:[],grocery:[],rewards:[],redemptions:[],parts:[],hits:[]};
+let rankMode='cash',me=null,local=false,filter='minhas',loaded={};
+try{me=localStorage.getItem('gtf_me')}catch(e){}
+
+/* ---------- armazenamento local (este aparelho) ---------- */
+const COLS=['players','missions','grocery','rewards','redemptions','parts','hits'];
+const KEY='gtf_v1';
+let meta={excluidos:{},config:{pacotesAplicados:[]}};
+const nowIso=()=>new Date().toISOString();
+function carregarLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){COLS.forEach(c=>S[c]=Array.isArray(d[c])?d[c]:[]);meta={excluidos:d.excluidos||{},config:Object.assign({pacotesAplicados:[]},d.config||{})};return true}}catch(e){}return false}
+const dados=()=>{const d={};COLS.forEach(c=>d[c]=S[c]);d.excluidos=meta.excluidos;d.config=meta.config;return d};
+function guardar(){try{localStorage.setItem(KEY,JSON.stringify(dados()))}catch(e){}}
+function put(col,id,obj){
+  const a=S[col],i=a.findIndex(x=>x.id===id),{_m,...o}=obj,v={...o,id,_m:nowIso()};
+  i<0?a.push(v):a[i]=v;delete meta.excluidos[id];
+  guardar();render();agendarSync();
+}
+function del(col,id){
+  S[col]=S[col].filter(x=>x.id!==id);meta.excluidos[id]=nowIso();
+  guardar();render();agendarSync();
+}
+const strip=o=>{const {id,_m,...r}=o;return r};
+
+/* ---------- cálculos ---------- */
+const P=id=>S.players.find(p=>p.id===id);
+const pay=m=>+(m.paid??m.reward)||0;
+const latePay=m=>m.due&&m.due<today()?Math.ceil((+m.reward||0)/2):(+m.reward||0);
+const bossWho=id=>[...new Set(S.hits.filter(h=>h.boss===id).map(h=>h.who))];
+const partsOf=id=>S.parts.filter(x=>x.mission===id).map(x=>x.who);
+const gets=(m,pid)=>m.boss?bossWho(m.id).includes(pid):m.team?(m.members||[]).includes(pid):m.doneBy===pid;
+const sod=()=>{const d=new Date();d.setHours(0,0,0,0);return +d};
+const cntToday=m=>S.missions.filter(x=>x.src===m.id&&(x.doneAt||0)>=sod()).length;
+const fullToday=m=>!!m.repeat&&(+m.perDay>1?cntToday(m)>=+m.perDay:m.lastDone===today());
+const names=ids=>(ids||[]).map(i=>(P(i)||{}).name).filter(Boolean).join(', ');
+function earned(pid){return S.missions.filter(m=>m.status==='feita'&&gets(m,pid)).reduce((a,m)=>a+pay(m),0)}
+function spent(pid){return S.redemptions.filter(r=>r.who===pid).reduce((a,r)=>a+(+r.cost||0),0)}
+const cash=pid=>earned(pid)-spent(pid);
+const level=xp=>Math.floor(Math.sqrt(xp/40))+1;
+const nextAt=l=>l*l*40;
+function weekStars(pid){
+  const wk=Date.now()-7*864e5;
+  const n=S.missions.filter(m=>m.status==='feita'&&gets(m,pid)&&(m.doneAt||0)>wk).reduce((a,m)=>a+(+m.stars||1),0);
+  return Math.min(5,Math.ceil(n/4));
+}
+const starStr=(n,max=5)=>Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''}">★</i>`).join('');
+const av=p=>`<span class="av" style="background:${esc(p?p.color:'#555')}">${esc(p?(p.name||'?').trim().charAt(0).toUpperCase():'?')}</span>`;
+
+/* ---------- render ---------- */
+function render(){
+  const p=P(me);
+  $('#meAv').outerHTML=av(p).replace('class="av"','class="av" id="meAv"');
+  $('#meName').textContent=p?p.name:'Quem é você?';
+  if(p){const xp=earned(p.id),l=level(xp);
+    $('#meCash').textContent=money(cash(p.id));
+    $('#meStars').innerHTML=starStr(weekStars(p.id));
+    $('#meLvl').textContent='Nível '+l+' · '+(nextAt(l)-xp)+' XP p/ subir';
+  }else{$('#meCash').textContent='$0';$('#meStars').innerHTML=starStr(0);$('#meLvl').textContent=''}
+  renderMissions();renderGrocery();renderRank();renderShop();
+}
+function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
+  if(m.due<t)return '<span class="tag late">Atrasada · paga metade</span>';
+  if(m.due===t)return '<span class="tag soon">Prazo: hoje</span>';
+  if(m.due===addDays(1))return '<span class="tag soon">Prazo: amanhã</span>';
+  return `<span class="tag">Prazo: ${esc(dm(m.due))}</span>`}
+function renderBoss(){
+  const el=$('#boss'),t=today();
+  if(!loaded.missions&&!local){el.innerHTML='';return}
+  const b=S.missions.filter(m=>m.boss&&m.status==='ativa'&&(m.due||t)>=t).sort((x,y)=>(y.createdAt||0)-(x.createdAt||0))[0];
+  if(!b){el.innerHTML=`<div class="boss eb"><div><b class="bung">Chefão da semana</b><p class="meta" style="margin:4px 0 0">Um desafio grande que a família enfrenta junta. Quem ajudar leva o prêmio.</p></div><button class="btn" data-new="boss">Criar chefão</button></div>`;return}
+  const n=S.hits.filter(h=>h.boss===b.id).length,tg=Math.max(1,+b.target||1),pct=Math.min(100,Math.round(n/tg*100)),who=bossWho(b.id);
+  el.innerHTML=`<div class="boss"><div class="bh"><span class="tag late">Chefão da semana</span><span class="meta">até ${esc(dm(b.due))}</span></div>
+  <h3 class="bung">${esc(b.title)}</h3>
+  <div class="hp" aria-label="Vida do chefão"><i style="width:${100-pct}%"></i></div>
+  <div class="meta">${n}/${tg} golpes · ${who.length?'Na luta: '+esc(names(who)):'Ninguém atacou ainda'}</div>
+  <div class="row" style="margin-top:10px;justify-content:space-between"><div class="rew">+${money(b.reward)} <span class="meta" style="font-family:Rubik">cada</span></div><button class="btn" data-hit="${esc(b.id)}">Atacar · +1 golpe</button></div>
+  <button class="x" data-bedit="${esc(b.id)}">editar</button> <button class="x" data-del="${esc(b.id)}">apagar</button></div>`;
+}
+function renderMissions(){
+  renderBoss();
+  const fs=[['minhas','Minhas'],['todas','Todas ativas'],['feitas','Concluídas']];
+  $('#mFilter').innerHTML=fs.map(([k,t])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${t}</button>`).join('');
+  const t=today();
+  let list;
+  if(filter==='feitas')list=S.missions.filter(m=>m.status==='feita').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40);
+  else{list=S.missions.filter(m=>!m.log&&!m.boss&&m.status==='ativa');
+    if(filter==='minhas')list=list.filter(m=>m.team?(m.members||[]).includes(me):(m.who===me||m.who==='todos'));
+    list.sort((a,b)=>(fullToday(a)-fullToday(b))||((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0)||((b.stars||0)-(a.stars||0)))}
+  if(!loaded.missions&&!local){$('#mList').innerHTML='<div class="empty">Carregando missões…</div>';return}
+  if(!list.length){$('#mList').innerHTML=`<div class="empty">${filter==='feitas'?'Nenhuma missão concluída ainda.':'Nenhuma missão por aqui. Crie a primeira com <b>+ Nova missão</b>.'}</div>`;return}
+  const tick='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+  $('#mList').innerHTML=list.map(m=>{
+    const isDone=m.status==='feita',doneToday=fullToday(m),pd=+m.perDay||1,ct=pd>1?cntToday(m):0;
+    const ps=m.team?partsOf(m.id):[],mine=ps.includes(me),member=(m.members||[]).includes(me);
+    let btn;
+    if(isDone)btn=`<span class="go ok" aria-hidden="true">${tick}</span>`;
+    else if(m.team)btn=`<button class="go ${mine?'ok':''}" data-part="${esc(m.id)}" ${mine||!member?'disabled':''} aria-label="Fiz minha parte: ${esc(m.title)}">${tick}</button>`;
+    else btn=`<button class="go ${doneToday?'ok':''}" data-done="${esc(m.id)}" ${doneToday?'disabled':''} aria-label="Concluir ${esc(m.title)}">${tick}</button>`;
+    let info;
+    if(isDone)info=m.boss?'Chefão vencido por '+esc(names(bossWho(m.id))):m.team?'Equipe: '+esc(names(m.members)):'Feita por '+esc((P(m.doneBy)||{}).name||'—');
+    else if(m.team)info=`Equipe: ${esc(names(m.members))} · ${ps.length}/${(m.members||[]).length} partes${mine?' · sua parte ok':''}`;
+    else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'');
+    return `<div class="card ${isDone||doneToday?'done':''}">${btn}
+      <div><h3>${esc(m.title)}</h3><div class="meta"><span class="tag">${esc(m.boss?'Chefão':m.cat)}</span>${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
+      ${!isDone?`<button class="x" data-edit="${esc(m.id)}">editar</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
+      <div class="rew">+${money(isDone?pay(m):m.reward)}${m.team||m.boss?'<div class="meta" style="font-family:Rubik">cada</div>':''}<div class="stars">${starStr(m.stars||1)}</div></div></div>`}).join('');
+}
+function renderGrocery(){
+  $('#gSec').innerHTML=SECS.map(s=>`<option>${s}</option>`).join('');
+  if(!loaded.grocery&&!local){$('#gList').innerHTML='<div class="empty">Carregando lista…</div>';return}
+  if(!S.grocery.length){$('#gList').innerHTML='<div class="empty">Lista vazia. Adicione o que está faltando em casa.</div>';$('#gDone').innerHTML='';return}
+  const by={};S.grocery.forEach(g=>(by[g.sec||'Outros']=by[g.sec||'Outros']||[]).push(g));
+  $('#gList').innerHTML=SECS.filter(s=>by[s]).map(s=>`<div class="gsec">${s}</div>`+by[s].sort((a,b)=>(a.got-b.got)||(a.at-b.at)).map(g=>`
+    <div class="gi ${g.got?'got':''}"><button class="go ${g.got?'ok':''}" data-got="${esc(g.id)}" aria-label="Marcar ${esc(g.name)}"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button>
+    <span>${esc(g.name)}</span><button class="x" data-gdel="${esc(g.id)}">tirar</button></div>`).join('')).join('');
+  const n=S.grocery.filter(g=>g.got).length;
+  $('#gDone').innerHTML=n?`<button class="btn" id="finish" style="width:100%">Fechar compra: ${n} ${n>1?'itens':'item'} · +${money(10+n*3)}</button><p class="note">Remove os itens marcados e paga a missão de mercado para quem foi às compras.</p>`:'';
+}
+function renderRank(){
+  const k=rankMode==='cash'?'c':'xp';
+  $('#rMode').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.rm===rankMode));
+  const rows=S.players.map(p=>({p,xp:earned(p.id),c:cash(p.id)})).sort((a,b)=>b[k]-a[k]||b.xp-a.xp);
+  const max=Math.max(1,...rows.map(r=>r[k]));
+  $('#rList').innerHTML=rows.length?rows.map((r,i)=>`<div class="rk"><span class="pos">${i+1}</span>${av(r.p)}
+    <div><b>${esc(r.p.name)}</b> <span class="meta">Nível ${level(r.xp)}</span><div class="bar2"><i style="width:${Math.max(0,Math.round(r[k]/max*100))}%;background:${esc(r.p.color)}"></i></div></div>
+    <div class="rew">${money(r.c)}<div class="stars">${starStr(weekStars(r.p.id))}</div></div></div>`).join(''):'<div class="empty">Sem jogadores ainda.</div>';
+  const ev=[...S.missions.filter(m=>m.status==='feita').map(m=>({t:m.doneAt,s:`<b>${esc(m.boss?names(bossWho(m.id)):m.team?names(m.members):(P(m.doneBy)||{}).name||'—')}</b> ${m.boss?'derrotou o chefão':'completou'} “${esc(m.title)}” <span class="rew" style="font-size:13px">+${money(pay(m))}${m.team||m.boss?' cada':''}</span>`})),
+    ...S.redemptions.map(r=>({t:r.at,s:`<b>${esc((P(r.who)||{}).name||'—')}</b> resgatou “${esc(r.title)}” <span style="color:var(--pink)">−${money(r.cost)}</span>`}))].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
+  $('#feed').innerHTML=ev.length?ev.map(e=>`<li>${e.s}<div class="meta">${e.t?new Date(e.t).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></li>`).join(''):'<li class="meta">Nada ainda. Bora jogar!</li>';
+}
+function renderShop(){
+  const c=me?cash(me):0;
+  if(!S.rewards.length){$('#lList').innerHTML='<div class="empty">Nenhum prêmio cadastrado. Combinem juntos, por exemplo: escolher o filme de sexta, 30 min extra de videogame, sobremesa especial.</div>';return}
+  $('#lList').innerHTML=S.rewards.slice().sort((a,b)=>a.cost-b.cost).map(r=>`<div class="card">
+    ${av({name:'$',color:'#ffd23f'})}<div><h3>${esc(r.title)}</h3><button class="x" data-rdel="${esc(r.id)}">apagar</button></div>
+    <div style="text-align:right"><div class="rew">${money(r.cost)}</div><button class="btn alt" style="padding:8px 14px;min-height:40px;margin-top:6px" data-buy="${esc(r.id)}" ${!me||c<r.cost?'disabled':''}>Resgatar</button></div></div>`).join('');
+}
+
+/* ---------- ações ---------- */
+let undoFn=null,tTimer;
+function toast(msg,undo){$('#tMsg').textContent=msg;undoFn=undo||null;$('#tUndo').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>{$('#toast').style.display='none';undoFn=null},5000)}
+$('#tUndo').onclick=()=>{if(undoFn)undoFn();$('#toast').style.display='none';undoFn=null};
+function celebrate(title,amt){$('#winT').textContent=title;$('#winC').textContent='+'+money(amt);const w=$('#win');w.classList.remove('show');void w.offsetWidth;w.classList.add('show');setTimeout(()=>w.classList.remove('show'),2300)}
+function needMe(){if(!P(me)){pickPlayer();return false}return true}
+
+function complete(id){
+  if(!needMe())return;
+  const m=S.missions.find(x=>x.id===id);if(!m||fullToday(m))return;
+  const now=Date.now(),amt=latePay(m);
+  if(m.repeat){
+    put('missions',uid(),{src:m.id,title:m.title,cat:m.cat,reward:m.reward,paid:amt,stars:m.stars,who:m.who,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});
+    put('missions',m.id,{...strip(m),lastDone:today()});
+  }else put('missions',m.id,{...strip(m),status:'feita',doneBy:me,doneAt:now,paid:amt});
+  celebrate(amt<(+m.reward||0)?'Cumprida, com atraso':'Missão cumprida',amt);
+}
+function doPart(id){
+  if(!needMe())return;
+  const m=S.missions.find(x=>x.id===id);if(!m)return;
+  const ps=partsOf(m.id);if(ps.includes(me)||!(m.members||[]).includes(me))return;
+  const all=(m.members||[]).every(i=>i===me||ps.includes(i)),amt=latePay(m);
+  put('parts',m.id+'_'+me,{mission:m.id,who:me,at:Date.now()});
+  if(all){put('missions',m.id,{...strip(m),status:'feita',doneBy:me,doneAt:Date.now(),paid:amt});celebrate('Equipe venceu',amt)}
+  else toast('Sua parte está feita! Faltam '+((m.members||[]).length-ps.length-1))
+}
+function hitBoss(id){
+  if(!needMe())return;
+  const b=S.missions.find(x=>x.id===id);if(!b||b.status!=='ativa')return;
+  const n=S.hits.filter(h=>h.boss===b.id).length+1,tg=Math.max(1,+b.target||1);
+  put('hits',uid(),{boss:b.id,who:me,at:Date.now()});
+  if(n>=tg){put('missions',b.id,{...strip(b),status:'feita',doneBy:me,doneAt:Date.now(),paid:+b.reward||0});celebrate('Chefão derrotado',+b.reward||0)}
+  else toast('Golpe certeiro! Faltam '+(tg-n))
+}
+
+/* ---------- folhas (diálogos) ---------- */
+function open(html){$('#pane').innerHTML=html;$('#sheet').classList.add('open');const f=$('#pane input');if(f)setTimeout(()=>f.focus(),50)}
+function close(){$('#sheet').classList.remove('open')}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function pickPlayer(){
+  if(!S.players.length)return setupPlayers();
+  const cur=P(me);
+  open(`<h2>Quem está jogando?</h2><p class="note" style="margin-top:-6px">Toque no seu nome e digite sua senha.</p><div class="pick">${S.players.map(p=>`<button data-me="${esc(p.id)}" class="${p.id===me?'on':''}">${av(p)}<b>${esc(p.name)}</b></button>`).join('')}</div>
+  ${cur?`<div class="row" style="margin-top:16px"><button class="btn ghost" id="editFam">Editar família</button><button class="btn ghost" id="newPin">Trocar minha senha</button><button class="btn ghost" id="logout">Sair</button></div>`:'<p class="note">Esqueceu a senha? Quem estiver logado pode zerar em Editar família.</p>'}`);
+}
+function setupPlayers(){
+  const base=S.players.length?S.players:[{name:'Pai'},{name:'Mãe'},{name:'Filho 1'},{name:'Filho 2'}];
+  open(`<h2>A família</h2><p class="note" style="margin-top:-6px">Nomes ou apelidos. Cada um cria a própria senha no primeiro acesso.</p>
+  <div id="fam">${base.map((p,i)=>famRow(p,i)).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="addRow">+ Jogador</button><button class="btn" id="saveFam" style="flex:1">Salvar</button></div>`);
+}
+const famRow=(p,i)=>`<div class="row" style="margin-bottom:8px" data-pid="${esc(p.id||'')}"><span class="av" style="background:${esc(p.color||COLORS[i%COLORS.length])}">${i+1}</span><input value="${esc(p.name)}" maxlength="24" aria-label="Nome do jogador ${i+1}" style="flex:1;width:auto">${p.pin&&P(me)?`<button type="button" class="x" data-reset="${esc(p.id)}">zerar senha</button>`:''}</div>`;
+async function hash(pid,pin){const s='opfam:'+pid+':'+pin;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'w'+h}}
+function login(id){me=id;try{localStorage.setItem('gtf_me',me)}catch(_){}close();render();toast('Bem-vindo, '+((P(id)||{}).name||''))}
+function pinForm(p,force){
+  const creating=force||!p.pin;
+  open(`<h2>${creating?'Crie sua senha':'Olá, '+esc(p.name)}</h2><form id="pForm"><div class="row" style="justify-content:center;margin:8px 0">${av(p)}</div>
+  <label for="pin">${creating?'Senha de 4 a 6 números':'Sua senha'}</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required>
+  ${creating?'<label for="pin2">Repita a senha</label><input id="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required>':''}
+  <p class="note" id="pErr" role="alert"></p>
+  <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" id="backPick">Voltar</button><button class="btn" style="flex:1">${creating?'Salvar e entrar':'Entrar'}</button></div></form>`);
+  $('#pForm').onsubmit=async e=>{e.preventDefault();const v=$('#pin').value.trim();
+    if(!/^\d{4,6}$/.test(v)){$('#pErr').textContent='Use de 4 a 6 números.';return}
+    const h=await hash(p.id,v);
+    if(creating){if(v!==$('#pin2').value.trim()){$('#pErr').textContent='As senhas não batem.';return}const cur=P(p.id)||p;put('players',p.id,{...strip(cur),pin:h})}
+    else if(h!==p.pin){$('#pErr').textContent='Senha errada.';$('#pin').value='';return}
+    login(p.id)};
+}
+function missionForm(m){
+  if(m&&m.boss)return bossForm(m);
+  m=m||{title:'',cat:'Casa',who:me||'todos',reward:25,stars:2,repeat:false,team:false,members:[],due:''};
+  open(`<h2>${m.id?'Editar missão':'Nova missão'}</h2><form id="mForm">
+  <label for="fT">O que precisa ser feito?</label><input id="fT" required maxlength="80" value="${esc(m.title)}" placeholder="Ex.: arrumar o quarto, estudar 30 min de matemática">
+  <label>Categoria</label><div class="chips" id="fC">${CATS.map(c=>`<button type="button" class="chip ${c===m.cat?'on':''}" data-v="${c}">${c}</button>`).join('')}</div>
+  <label for="fW">Para quem?</label><select id="fW" ${m.team?'disabled':''}><option value="todos">Qualquer um da família</option>${S.players.map(p=>`<option value="${esc(p.id)}" ${p.id===m.who?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  <label class="row" style="font-weight:500;gap:10px"><input type="checkbox" id="fTeam" ${m.team?'checked':''} style="width:24px;min-height:24px"> Missão em equipe: cada um faz sua parte, todos ganham</label>
+  <div class="chips" id="fM" ${m.team?'':'hidden'}>${S.players.map(p=>`<button type="button" class="chip ${(m.members||[]).includes(p.id)?'on':''}" data-m="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>
+  <label for="fD">Prazo (opcional)</label><div class="row"><input id="fD" type="date" value="${esc(m.due||'')}" style="flex:1;width:auto"><button type="button" class="chip" data-dd="0">Hoje</button><button type="button" class="chip" data-dd="1">Amanhã</button><button type="button" class="chip" data-dd="sun">Domingo</button></div>
+  <p class="note">Entregue depois do prazo, a missão paga metade.</p>
+  <label for="fR">Recompensa${m.team?' (para cada um)':''}</label><div class="row"><div class="chips">${[10,25,50,100].map(v=>`<button type="button" class="chip" data-r="${v}">$${v}</button>`).join('')}</div><input id="fR" type="number" min="0" max="10000" inputmode="numeric" value="${+m.reward||0}" style="width:110px"></div>
+  <label>Dificuldade</label><div class="row starpick" id="fS">${[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" class="${n>m.stars?'off':''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
+  <label class="row" style="font-weight:500;gap:10px" id="repL" ${m.team?'hidden':''}><input type="checkbox" id="fRep" ${m.repeat?'checked':''} style="width:24px;min-height:24px"> Repetir todo dia, até <input id="fPD" type="number" min="1" max="12" inputmode="numeric" value="${+m.perDay||1}" style="width:64px;min-height:40px;padding:6px" aria-label="Vezes por dia"> vez(es)</label>
+  <p class="note" id="mErr" role="alert"></p>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">${m.id?'Salvar':'Criar missão'}</button></div></form>`);
+  let cat=m.cat,stars=m.stars||1;
+  $('#fC').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;cat=b.dataset.v;$('#fC').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#fS').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;stars=+b.dataset.s;$('#fS').querySelectorAll('button').forEach(x=>x.classList.toggle('off',+x.dataset.s>stars))};
+  $('#fM').onclick=e=>{const b=e.target.closest('[data-m]');if(b)b.classList.toggle('on')};
+  $('#fTeam').onchange=()=>{const on=$('#fTeam').checked;$('#fM').hidden=!on;$('#fW').disabled=on;$('#repL').hidden=on};
+  $('#pane').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>$('#fR').value=b.dataset.r);
+  $('#pane').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>$('#fD').value=b.dataset.dd==='sun'?nextSunday():addDays(+b.dataset.dd));
+  $('#mForm').onsubmit=e=>{e.preventDefault();const title=$('#fT').value.trim();if(!title)return;
+    const team=$('#fTeam').checked,members=[...$('#fM').querySelectorAll('.on')].map(b=>b.dataset.m);
+    if(team&&members.length<2){$('#mErr').textContent='Escolha pelo menos 2 pessoas para a equipe.';return}
+    const id=m.id||uid();
+    put('missions',id,{...(m.id?strip(m):{status:'ativa',createdAt:Date.now(),by:me||null}),title,cat,who:team?'equipe':$('#fW').value,team,members:team?members:[],due:$('#fD').value||null,reward:Math.max(0,Math.round(+$('#fR').value||0)),stars,repeat:!team&&$('#fRep').checked,perDay:Math.min(12,Math.max(1,Math.round(+$('#fPD').value||1)))});
+    close();toast(m.id?'Missão atualizada':'Missão criada')};
+}
+function bossForm(b){
+  b=b||{title:'',target:10,reward:150,due:nextSunday()};
+  open(`<h2>${b.id?'Editar chefão':'Chefão da semana'}</h2><form id="bForm">
+  <label for="bT">Qual é o desafio?</label><input id="bT" required maxlength="80" value="${esc(b.title)}" placeholder="Ex.: faxina geral da casa, ler 10 capítulos">
+  <label for="bN">Golpes para vencer</label><input id="bN" type="number" min="1" max="200" inputmode="numeric" value="${+b.target||10}">
+  <p class="note">Cada golpe é uma parte feita: um cômodo limpo, um capítulo lido, uma volta de bicicleta…</p>
+  <label for="bR">Prêmio para cada participante</label><input id="bR" type="number" min="0" inputmode="numeric" value="${+b.reward||0}">
+  <label for="bD">Prazo</label><input id="bD" type="date" value="${esc(b.due||nextSunday())}">
+  <div class="row" style="margin-top:18px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">${b.id?'Salvar':'Lançar chefão'}</button></div></form>`);
+  $('#bForm').onsubmit=e=>{e.preventDefault();const title=$('#bT').value.trim();if(!title)return;
+    put('missions',b.id||uid(),{...(b.id?strip(b):{status:'ativa',createdAt:Date.now(),by:me||null,boss:true,cat:'Família',stars:5,who:'todos'}),title,target:Math.max(1,Math.round(+$('#bN').value||1)),reward:Math.max(0,Math.round(+$('#bR').value||0)),due:$('#bD').value||nextSunday()});
+    close();toast(b.id?'Chefão atualizado':'Chefão lançado!')};
+}
+
+function rewardForm(){
+  open(`<h2>Novo prêmio</h2><form id="rForm"><label for="rT">Recompensa</label><input id="rT" required maxlength="60" placeholder="Ex.: escolher o filme de sexta">
+  <label for="rC">Preço</label><input id="rC" type="number" min="1" inputmode="numeric" value="100">
+  <div class="row" style="margin-top:18px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">Adicionar</button></div></form>`);
+  $('#rForm').onsubmit=e=>{e.preventDefault();const t=$('#rT').value.trim();if(!t)return;put('rewards',uid(),{title:t,cost:Math.max(1,Math.round(+$('#rC').value||1))});close()};
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab){document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));['missoes','mercado','ranking','loja'].forEach(t=>$('#tab-'+t).hidden=t!==d.tab);try{history.replaceState(null,'','#'+d.tab)}catch(_){}scrollTo(0,0)}
+  else if(d.f){filter=d.f;renderMissions()}
+  else if(d.rm){rankMode=d.rm;renderRank()}
+  else if(d.done)complete(d.done);
+  else if(d.part)doPart(d.part);
+  else if(d.hit)hitBoss(d.hit);
+  else if(d.bedit)bossForm(S.missions.find(m=>m.id===d.bedit));
+  else if(d.new==='boss')bossForm();
+  else if(d.reset){if(!P(me))return;const p=P(d.reset);if(!p)return;const {pin,...r}=strip(p);put('players',p.id,r);b.remove();toast('Senha de '+p.name+' zerada')}
+  else if(d.edit)missionForm(S.missions.find(m=>m.id===d.edit));
+  else if(d.del){const m=S.missions.find(x=>x.id===d.del);if(!m)return;del('missions',m.id);toast('Missão apagada',()=>put('missions',m.id,strip(m)))}
+  else if(d.new==='mission'){if(!S.players.length)return setupPlayers();missionForm()}
+  else if(d.new==='reward')rewardForm();
+  else if(d.got){const g=S.grocery.find(x=>x.id===d.got);if(g)put('grocery',g.id,{...strip(g),got:!g.got})}
+  else if(d.gdel){const g=S.grocery.find(x=>x.id===d.gdel);if(!g)return;del('grocery',g.id);toast('Item removido',()=>put('grocery',g.id,strip(g)))}
+  else if(d.buy){if(!needMe())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost)return;const id=uid();put('redemptions',id,{title:r.title,cost:r.cost,who:me,at:Date.now()});toast('Resgatado: '+r.title,()=>del('redemptions',id))}
+  else if(d.rdel){const r=S.rewards.find(x=>x.id===d.rdel);if(!r)return;del('rewards',r.id);toast('Prêmio apagado',()=>put('rewards',r.id,strip(r)))}
+  else if(d.me){const p=P(d.me);if(!p)return;if(p.id===me)close();else pinForm(p)}
+  else if('close' in d)close();
+  else if(b.id==='meBtn')pickPlayer();
+  else if(b.id==='editFam')setupPlayers();
+  else if(b.id==='backPick')pickPlayer();
+  else if(b.id==='newPin'){const p=P(me);if(p)pinForm(p,true)}
+  else if(b.id==='logout'){me=null;try{localStorage.removeItem('gtf_me')}catch(_){}render();pickPlayer()}
+  else if(b.id==='addRow'){const n=$('#fam').children.length;if(n<8)$('#fam').insertAdjacentHTML('beforeend',famRow({name:''},n))}
+  else if(b.id==='saveFam'){[...$('#fam').children].forEach((row,i)=>{const name=row.querySelector('input').value.trim();const id=row.dataset.pid||uid();const old=P(id);if(name)put('players',id,{...(old?strip(old):{}),name,color:(old&&old.color)||COLORS[i%COLORS.length],order:i})});close();setTimeout(()=>{if(!P(me))pickPlayer()},400)}
+  else if(b.id==='finish'){if(!needMe())return;const got=S.grocery.filter(g=>g.got);const amt=10+got.length*3;got.forEach(g=>del('grocery',g.id));const now=Date.now();
+    put('missions',uid(),{title:'Corrida ao mercado ('+got.length+(got.length>1?' itens':' item')+')',cat:'Mercado',reward:amt,stars:Math.min(5,1+Math.floor(got.length/6)),who:me,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});celebrate('Compra feita',amt)}
+});
+$('#gForm').onsubmit=e=>{e.preventDefault();const n=$('#gName').value.trim();if(!n)return;put('grocery',uid(),{name:n,sec:$('#gSec').value,got:false,at:Date.now(),by:me||null});$('#gName').value='';$('#gName').focus()};
+const h=location.hash.slice(1);if(['missoes','mercado','ranking','loja'].includes(h))document.querySelector(`[data-tab="${h}"]`).click();
+
+/* ---------- Dropbox: sincronização entre os aparelhos da família ----------
+   Pasta do app no Dropbox (Aplicativos/GTF-SouzaCity):
+     /dados.json        banco completo (só o app grava)
+     /entrada/*.json    pacotes de lançamentos (Claude e automações); aplicados uma única vez
+     /backups/dados-AAAA-MM-DD.json   cópia diária (mantém 30)
+     /foto-familia.jpg  foto da abertura (fica só no Dropbox, nunca no GitHub)
+   Mescla por registro: cada registro tem _m (última alteração); exclusões ficam em excluidos {id: data}. */
+const DBX_APP_KEY='eb1dy9k5abrovvw';
+const DBX_TOK='gtf_dbx_token',DBX_VER='gtf_dbx_verifier',DBX_URL='gtf_dbx_url';
+const REDIRECT=location.origin+location.pathname;
+let dbx=(()=>{try{return JSON.parse(localStorage.getItem(DBX_TOK))||null}catch(e){return null}})();
+let sync={status:dbx?'pendente':'desconectado',ultima:null,erro:''},syncT=null,syncRun=false,syncAgain=false;
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function pkce(){const v=b64url(crypto.getRandomValues(new Uint8Array(48)));const c=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));return{v,c}}
+const iosApp=()=>window.navigator.standalone===true;
+async function entrarDropbox(modoCodigo){
+  if(modoCodigo||iosApp())return prepararCodigo();
+  const {v,c}=await pkce();localStorage.setItem(DBX_VER,v);
+  location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:DBX_APP_KEY,response_type:'code',code_challenge:c,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:REDIRECT});
+}
+async function prepararCodigo(novo){
+  let url=localStorage.getItem(DBX_URL);
+  if(novo||!url||!localStorage.getItem(DBX_VER)){const {v,c}=await pkce();localStorage.setItem(DBX_VER,v);
+    url='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:DBX_APP_KEY,response_type:'code',code_challenge:c,code_challenge_method:'S256',token_access_type:'offline'});localStorage.setItem(DBX_URL,url)}
+  telaConexao(url);
+}
+async function trocarCodigo(code,comRedirect){
+  const body=new URLSearchParams({code,grant_type:'authorization_code',client_id:DBX_APP_KEY,code_verifier:localStorage.getItem(DBX_VER)||''});
+  if(comRedirect)body.set('redirect_uri',REDIRECT);
+  try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body});const j=await r.json();
+    if(!r.ok||!j.access_token)throw new Error(j.error_description||j.error||('HTTP '+r.status));
+    salvarToken({refresh:j.refresh_token,access:j.access_token,exp:Date.now()+(j.expires_in-60)*1000});
+    localStorage.removeItem(DBX_VER);localStorage.removeItem(DBX_URL);close();toast('Dropbox conectado. Sincronizando…');await sincronizar(true);
+  }catch(e){toast('Não conectou ao Dropbox: '+e.message)}
+}
+function salvarToken(t){dbx=t;try{localStorage.setItem(DBX_TOK,JSON.stringify(dbx))}catch(e){}}
+async function token(){
+  if(!dbx)throw new Error('desconectado');
+  if(dbx.access&&dbx.exp>Date.now())return dbx.access;
+  const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:dbx.refresh,client_id:DBX_APP_KEY})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(r.status===400||r.status===401)sairDropbox();throw new Error(j.error_description||'falha ao renovar o acesso')}
+  salvarToken({...dbx,access:j.access_token,exp:Date.now()+(j.expires_in-60)*1000});return dbx.access;
+}
+function sairDropbox(){dbx=null;try{localStorage.removeItem(DBX_TOK)}catch(e){}sync.status='desconectado';mostrarSync()}
+const argH=o=>JSON.stringify(o).replace(/[\u007f-￿]/g,c=>'\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4));
+async function dbxApi(rota,corpo){const t=await token();const r=await fetch('https://api.dropboxapi.com/2/'+rota,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+  if(r.status===409){const j=await r.json().catch(()=>({}));const e=new Error(j.error_summary||'conflito');e.code=409;throw e}
+  if(!r.ok)throw new Error(rota+': HTTP '+r.status);return r.json()}
+async function dbxBaixar(cam,bin){const t=await token();const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+t,'Dropbox-API-Arg':argH({path:cam})}});
+  if(r.status===409)return null;if(!r.ok)throw new Error('download: HTTP '+r.status);
+  const m=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}');return{texto:bin?null:await r.text(),blob:bin?await r.blob():null,rev:m.rev}}
+async function dbxEnviar(cam,texto,rev){const t=await token();const modo=rev?{'.tag':'update',update:rev}:{'.tag':'add'};
+  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':argH({path:cam,mode:modo,autorename:false,mute:true})},body:new Blob([texto])});
+  if(r.status===409){const e=new Error('conflito de versão');e.code=409;throw e}if(!r.ok)throw new Error('upload: HTTP '+r.status);return r.json()}
+
+function mesclar(a,b){
+  if(!b)return a;
+  const r={excluidos:Object.assign({},b.excluidos||{}),config:Object.assign({},b.config||{},a.config||{})};
+  Object.entries(a.excluidos||{}).forEach(([id,t])=>{if(!r.excluidos[id]||r.excluidos[id]<t)r.excluidos[id]=t});
+  COLS.forEach(c=>{const m=new Map();[...(b[c]||[]),...(a[c]||[])].forEach(x=>{const y=m.get(x.id);if(!y||(x._m||'')>(y._m||''))m.set(x.id,x)});
+    r[c]=[...m.values()].filter(x=>!(r.excluidos[x.id]&&r.excluidos[x.id]>=(x._m||'')))});
+  r.config.pacotesAplicados=[...new Set([...(a.config?.pacotesAplicados||[]),...(b.config?.pacotesAplicados||[])])];
+  return r;
+}
+/* Pacote: {players:[],missions:[],grocery:[],rewards:[],redemptions:[]  -> só entram registros com id novo,
+            atualizar:[{colecao,id,campos}], excluir:[{colecao,id}]} */
+function aplicarPacote(d,A,nome){
+  const ag=nowIso();
+  COLS.forEach(c=>{if(!Array.isArray(A[c]))return;const ids=new Set(d[c].map(x=>x.id));
+    A[c].forEach(x=>{if(x&&x.id&&!ids.has(x.id)&&!d.excluidos[x.id])d[c].push({...x,_m:ag})})});
+  (A.atualizar||[]).forEach(u=>{const r=(d[u.colecao]||[]).find(x=>x.id===u.id);if(r){Object.assign(r,u.campos||{});r._m=ag}});
+  (A.excluir||[]).forEach(u=>{if(!d[u.colecao])return;d[u.colecao]=d[u.colecao].filter(x=>x.id!==u.id);d.excluidos[u.id]=ag});
+  d.config.pacotesAplicados=[...(d.config.pacotesAplicados||[]),nome];
+}
+function agendarSync(ms=1200){if(!dbx)return;clearTimeout(syncT);syncT=setTimeout(()=>sincronizar(),ms)}
+async function sincronizar(forcar){
+  if(!dbx)return;if(syncRun){syncAgain=true;return}
+  syncRun=true;sync.status='sincronizando';mostrarSync();
+  try{
+    for(let tent=0;tent<5;tent++){
+      const rem=await dbxBaixar('/dados.json');const R=rem?JSON.parse(rem.texto):null;
+      const inicio=JSON.stringify(dados());
+      let m=mesclar(dados(),R);
+      let lista=[];
+      try{const j=await dbxApi('files/list_folder',{path:'/entrada'});lista=j.entries.filter(e=>e['.tag']==='file'&&e.name.endsWith('.json')).map(e=>e.name).sort()}catch(e){if(e.code!==409)throw e}
+      const ap=new Set(m.config.pacotesAplicados||[]);let novos=0;
+      for(const n of lista){if(ap.has(n))continue;const f=await dbxBaixar('/entrada/'+n);if(!f)continue;try{aplicarPacote(m,JSON.parse(f.texto),n);novos++}catch(e){console.warn('pacote inválido',n,e)}}
+      const texto=JSON.stringify(m);
+      if(!R||texto!==JSON.stringify(R)){try{await dbxEnviar('/dados.json',texto,rem&&rem.rev)}catch(e){if(e.code===409)continue;throw e}}
+      // o que foi feito neste aparelho enquanto sincronizava entra por cima e vai na próxima rodada
+      if(JSON.stringify(dados())!==inicio){m=mesclar(dados(),m);syncAgain=true}
+      COLS.forEach(c=>S[c]=m[c]);meta={excluidos:m.excluidos,config:m.config};guardar();
+      sync={status:'ok',ultima:new Date(),erro:''};marcarCarregado();
+      if(novos)toast(novos+' atualização(ões) recebida(s)');
+      backupDiario(texto);
+      const at=document.activeElement;if(forcar||!(at&&/INPUT|TEXTAREA|SELECT/.test(at.tagName)))render();
+      break;
+    }
+  }catch(e){sync.status=(navigator.onLine===false||e instanceof TypeError)?'offline':'erro';sync.erro=e.message}
+  finally{syncRun=false;mostrarSync();if(syncAgain){syncAgain=false;agendarSync(300)}}
+}
+async function backupDiario(texto){
+  const hoje=today();try{if(localStorage.getItem('gtf_bk')===hoje)return}catch(e){}
+  if(!S.players.length)return;
+  try{await dbxEnviar('/backups/dados-'+hoje+'.json',texto,null)}catch(e){if(e.code!==409)return}
+  try{localStorage.setItem('gtf_bk',hoje)}catch(e){}
+  try{const j=await dbxApi('files/list_folder',{path:'/backups'});const v=j.entries.map(e=>e.name).filter(n=>/^dados-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().slice(0,-30);for(const n of v)await dbxApi('files/delete_v2',{path:'/backups/'+n})}catch(e){}
+}
+async function carregarFoto(){
+  try{const c=localStorage.getItem('gtf_foto');if(c)mostrarFoto(c)}catch(e){}
+  if(!dbx)return;
+  try{const f=await dbxBaixar('/foto-familia.jpg',true);if(!f)return;
+    const url=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f.blob)});
+    mostrarFoto(url);try{localStorage.setItem('gtf_foto',url)}catch(e){}
+  }catch(e){}
+}
+function mostrarFoto(url){document.querySelectorAll('img[data-foto]').forEach(i=>{i.src=url;i.closest('[data-fotobox]').hidden=false})}
+function mostrarSync(){
+  const e=$('#mode');if(!e)return;const s=sync;
+  e.innerHTML=!dbx?'Este aparelho não está conectado ao Dropbox. <button class="x" id="openCfg">Conectar</button>'
+   :s.status==='sincronizando'?'Sincronizando…'
+   :s.status==='ok'?`Sincronizado às ${s.ultima.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · <button class="x" id="openCfg">Ajustes</button>`
+   :s.status==='offline'?'Sem internet: tudo fica salvo no aparelho e sincroniza depois. <button class="x" id="openCfg">Ajustes</button>'
+   :s.status==='erro'?`Falha ao sincronizar (${esc(s.erro)}). <button class="x" id="syncNow">Tentar de novo</button>`
+   :'<button class="x" id="openCfg">Ajustes</button>';
+}
+function telaConexao(url){
+  open(`<h2>Conectar ao Dropbox</h2>
+  <p class="note" style="margin-top:-6px">Os dados da família ficam numa pasta só do app, dentro do Dropbox do Rafael (Aplicativos/GTF-SouzaCity).</p>
+  ${url?`<p><b>1.</b> Toque no botão, entre no Dropbox e toque em <b>Permitir</b>.</p><a class="btn" style="display:block;text-align:center;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Dropbox</a>
+  <p style="margin-top:14px"><b>2.</b> Copie o código que o Dropbox mostrar e cole aqui:</p>
+  <form id="codForm" class="row"><input id="dbxcod" placeholder="cole o código" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;width:auto"><button class="btn">Conectar</button></form>
+  <p class="note">Deu erro? <button class="x" id="novoLink">gerar um novo link</button></p>`
+  :`<button class="btn" style="width:100%" id="dbxGo">Entrar com o Dropbox</button>
+  <p class="note">Se o Dropbox não voltar para o app (comum no iPhone), <button class="x" id="dbxCode">entre copiando um código</button>.</p>
+  <p class="note">Para a Daniele e o André não precisarem da senha do Dropbox: conecte o seu aparelho e use <b>Convidar aparelho</b> em Ajustes.</p>`}
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Agora não</button></div>`);
+  const f=$('#codForm');if(f)f.onsubmit=e=>{e.preventDefault();const c=$('#dbxcod').value.trim();if(c)trocarCodigo(c,false)};
+}
+function telaAjustes(){
+  if(!dbx)return telaConexao();
+  open(`<h2>Ajustes</h2>
+  <p><b>Dropbox:</b> conectado. Sincroniza a cada alteração e a cada 30 segundos com o app aberto.</p>
+  <p class="note">${esc($('#mode').textContent)}</p>
+  <div class="row" style="margin-top:10px"><button class="btn alt" id="syncNow">Sincronizar agora</button><button class="btn ghost" id="invite">Convidar aparelho</button></div>
+  <div id="inviteBox"></div>
+  <p class="note" style="margin-top:16px">Cópia automática diária na pasta <b>backups</b> do app no Dropbox (últimos 30 dias).</p>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="dbxOut">Desconectar este aparelho</button><button class="btn ghost" data-close>Fechar</button></div>`);
+}
+async function convite(){
+  try{await token()}catch(e){toast('Sem conexão com o Dropbox agora');return}
+  const link=REDIRECT+'#convite='+b64url(new TextEncoder().encode(JSON.stringify({r:dbx.refresh})));
+  $('#inviteBox').innerHTML=`<p class="note" style="margin-top:12px">Envie este link para o celular da Daniele ou do André (por exemplo, pelo WhatsApp) e abra lá. Ele conecta o aparelho sem pedir a senha do Dropbox. <b>Quem tiver o link acessa os dados do app da família</b>: não publique em grupos.</p>
+  <input readonly id="invLink" style="margin-top:8px"><div class="row" style="margin-top:8px"><button class="btn" id="copyInv">Copiar link</button></div>`;
+  $('#invLink').value=link;
+}
+function lerConvite(){
+  const m=location.hash.match(/^#convite=([\w-]+)/);if(!m)return;
+  try{history.replaceState(null,'',REDIRECT)}catch(e){location.hash=''}
+  try{const s=m[1].replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))));
+    if(j.r){salvarToken({refresh:j.r,access:null,exp:0});toast('Aparelho conectado à família!')}}catch(e){toast('Convite inválido')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='openCfg')telaAjustes();else if(b.id==='syncNow'){close();sincronizar(true)}
+  else if(b.id==='dbxGo')entrarDropbox();else if(b.id==='dbxCode')entrarDropbox(true);else if(b.id==='novoLink')prepararCodigo(true);
+  else if(b.id==='dbxOut'){sairDropbox();close();toast('Aparelho desconectado. Os dados continuam no Dropbox.')}
+  else if(b.id==='invite')convite();
+  else if(b.id==='copyInv'){const i=$('#invLink');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>toast('Link copiado'),()=>{try{document.execCommand('copy');toast('Link copiado')}catch(_){}})}
+});
+
+/* ---------- abertura ---------- */
+const spl=$('#splash'),t0=Date.now();let splDone=false;
+function hideSplash(){if(splDone)return;splDone=true;spl.classList.add('out');setTimeout(()=>spl.remove(),600);if(loaded.players)setTimeout(marcarCarregado,700)}
+spl.onclick=hideSplash;
+(function waitSplash(){if(Date.now()-t0>=1800&&(loaded.missions||Date.now()-t0>6000))hideSplash();else if(!splDone)setTimeout(waitSplash,200)})();
+
+
+/* ---------- início ---------- */
+function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);if(!splDone)return;if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
+(async()=>{
+  lerConvite();
+  const tinha=carregarLocal();
+  if(tinha||!dbx)marcarCarregado();
+  render();mostrarSync();
+  const u=new URL(location.href);
+  if(u.searchParams.get('code')){const c=u.searchParams.get('code');history.replaceState(null,'',REDIRECT);await trocarCodigo(c,true)}
+  else if(u.searchParams.get('error')){history.replaceState(null,'',REDIRECT);toast('O Dropbox não autorizou o acesso')}
+  else if(dbx)sincronizar(true);
+  else setTimeout(()=>{if(!$('#sheet').classList.contains('open'))telaConexao()},2200);
+  carregarFoto();
+  setTimeout(()=>{if(S.players.length&&!P(me)&&!$('#sheet').classList.contains('open'))pickPlayer()},2300);
+  setInterval(()=>{if(document.visibilityState==='visible')sincronizar()},30000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar()});
+  addEventListener('online',()=>sincronizar());
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const tinhaCtl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!tinhaCtl)return;toast('Nova versão do app instalada');setTimeout(()=>location.reload(),1500)});
+}
+}
+</script>
+</body>
+</html>
