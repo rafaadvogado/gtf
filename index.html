@@ -87,7 +87,9 @@ body.preso nav{z-index:4}
 <style>
 .splash{position:fixed;inset:0;z-index:50;background:#160a2b;display:grid;place-items:center;transition:opacity .5s}
 .splash [data-fotobox]+div{position:relative}.splash [data-fotobox]:not([hidden])+div{display:none}
-.splash img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.splash img{position:absolute;inset:0;width:100%;height:100%}
+.splash img.fundo{object-fit:cover;filter:blur(22px) brightness(.55);transform:scale(1.12)}
+.splash img.principal{object-fit:contain;object-position:center;padding:env(safe-area-inset-top) 0 calc(10px + env(safe-area-inset-bottom))}
 .splash.out{opacity:0;pointer-events:none}
 .splash .ld{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.4)}.splash .ld i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--sun));animation:ld 1.8s ease-out forwards}
 @keyframes ld{to{width:100%}}
@@ -95,7 +97,7 @@ body.preso nav{z-index:4}
 .famPic img{width:100%;height:100%;object-fit:cover;object-position:center 12%}
 .famPic b{position:absolute;left:12px;bottom:10px;font-family:Bungee;font-size:22px;color:#fff;text-shadow:2px 2px 0 var(--pink),0 2px 10px #000}
 </style>
-<div class="splash" id="splash" role="button" aria-label="Pular abertura"><div data-fotobox hidden style="position:absolute;inset:0"><img data-foto alt="A família Souza"></div><div class="bung" style="font-size:40px;color:#fff;text-shadow:3px 3px 0 #ff3d8b;text-align:center;line-height:1.05">Souza<br>City</div><div class="ld"><i></i></div></div>
+<div class="splash" id="splash" role="button" aria-label="Pular abertura"><div data-fotobox hidden style="position:absolute;inset:0"><img data-foto class="fundo" alt=""><img data-foto class="principal" alt="A família Souza"></div><div class="bung" style="font-size:40px;color:#fff;text-shadow:3px 3px 0 #ff3d8b;text-align:center;line-height:1.05">Souza<br>City</div><div class="ld"><i></i></div></div>
 <header class="hero">
 <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs>
