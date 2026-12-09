@@ -48,6 +48,7 @@ button,a,input,select,label{touch-action:manipulation}
  .pane{max-height:88vh;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
  .pick{grid-template-columns:1fr 1fr}
 }
+.tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -286,6 +287,38 @@ const starStr=(n,max=5)=>Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''
 const av=p=>`<span class="av" style="background:${esc(p?p.color:'#555')}">${esc(p?(p.name||'?').trim().charAt(0).toUpperCase():'?')}</span>`;
 
 /* ---------- render ---------- */
+/* ---------- cofre: missões privadas (conteúdo cifrado; só os envolvidos veem) ---------- */
+const COFRE='gtf_cofre';let cofreKey=null,decRun=false;const dec={};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derivar(pass){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('gtf-cofre-v1'),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function carregarCofre(){try{const r=localStorage.getItem(COFRE);if(r)cofreKey=await crypto.subtle.importKey('raw',unb64(r),'AES-GCM',true,['encrypt','decrypt'])}catch(e){}}
+async function guardarCofre(k){cofreKey=k;try{localStorage.setItem(COFRE,b64(await crypto.subtle.exportKey('raw',k)))}catch(e){}}
+function esquecerCofre(){cofreKey=null;for(const k in dec)delete dec[k];try{localStorage.removeItem(COFRE)}catch(e){}}
+async function cifrar(o){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},cofreKey,new TextEncoder().encode(JSON.stringify(o)));return{iv:b64(iv),ct:b64(ct)}}
+async function decifrar(e,k){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(e.iv)},k||cofreKey,unb64(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
+const canSee=m=>!m.private||(m.viewers||[]).includes(me);
+const dk=m=>m.id+':'+(m.enc?m.enc.iv:'');
+const T=m=>{if(!m.private)return m.title;const d=dec[dk(m)];return d&&!d.fail?d.title:'Missão privada (trancada)'};
+const trancada=m=>m.private&&!(dec[dk(m)]&&!dec[dk(m)].fail);
+async function decifrarTodas(){
+  if(!cofreKey||decRun)return;decRun=true;let mud=false;
+  for(const m of S.missions){if(!m.private||!m.enc||!canSee(m)||dec[dk(m)])continue;try{dec[dk(m)]=await decifrar(m.enc)}catch(e){dec[dk(m)]={fail:true}}mud=true}
+  decRun=false;if(mud){renderMissions();renderRank()}
+}
+/* confere a senha contra uma missão privada que eu posso ver (se existir) */
+async function testarSenha(k){const m=S.missions.find(x=>x.private&&x.enc&&canSee(x));if(!m)return true;try{await decifrar(m.enc,k);return true}catch(e){return false}}
+function telaCofre(depois){
+  open(`<h2>Cofre das missões privadas</h2><form id="cfForm">
+  <p class="note" style="margin-top:-6px">As missões privadas ficam cifradas: só abre quem souber a senha do cofre. Combinem a senha entre os envolvidos e não usem a mesma senha de 4 números do app.</p>
+  <label for="cfPass">Senha do cofre</label><input id="cfPass" type="password" minlength="6" required autocomplete="off" placeholder="mínimo 6 caracteres">
+  <p class="note" id="cfErr" role="alert"></p>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">Abrir o cofre</button></div></form>`);
+  $('#cfForm').onsubmit=async e=>{e.preventDefault();const v=$('#cfPass').value;if(v.length<6){$('#cfErr').textContent='Use pelo menos 6 caracteres.';return}
+    $('#cfErr').textContent='Conferindo…';const k=await derivar(v);
+    if(!await testarSenha(k)){$('#cfErr').textContent='Senha diferente da combinada para as missões que já existem.';return}
+    await guardarCofre(k);for(const x in dec)delete dec[x];close();toast('Cofre aberto neste aparelho');await decifrarTodas();render();if(depois)depois()};
+}
 function render(){
   const p=P(me);
   $('#meAv').outerHTML=av(p).replace('class="av"','class="av" id="meAv"');
@@ -295,7 +328,7 @@ function render(){
     $('#meStars').innerHTML=starStr(weekStars(p.id));
     $('#meLvl').textContent='Nível '+l+' · '+(nextAt(l)-xp)+' XP p/ subir';
   }else{$('#meCash').textContent='$0';$('#meStars').innerHTML=starStr(0);$('#meLvl').textContent=''}
-  renderMissions();renderGrocery();renderRank();renderShop();
+  renderMissions();renderGrocery();renderRank();renderShop();decifrarTodas();
 }
 function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
   if(m.due<t)return '<span class="tag late">Atrasada · paga metade</span>';
@@ -321,8 +354,8 @@ function renderMissions(){
   $('#mFilter').innerHTML=fs.map(([k,t])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${t}</button>`).join('');
   const t=today();
   let list;
-  if(filter==='feitas')list=S.missions.filter(m=>m.status==='feita').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40);
-  else{list=S.missions.filter(m=>!m.log&&!m.boss&&m.status==='ativa');
+  if(filter==='feitas')list=S.missions.filter(m=>m.status==='feita'&&canSee(m)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,40);
+  else{list=S.missions.filter(m=>!m.log&&!m.boss&&m.status==='ativa'&&canSee(m));
     if(filter==='minhas')list=list.filter(m=>m.team?(m.members||[]).includes(me):(m.who===me||m.who==='todos'));
     list.sort((a,b)=>(fullToday(a)-fullToday(b))||((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0)||((b.stars||0)-(a.stars||0)))}
   if(!loaded.missions&&!local){$('#mList').innerHTML='<div class="empty">Carregando missões…</div>';return}
@@ -333,15 +366,15 @@ function renderMissions(){
     const ps=m.team?partsOf(m.id):[],mine=ps.includes(me),member=(m.members||[]).includes(me);
     let btn;
     if(isDone)btn=`<span class="go ok" aria-hidden="true">${tick}</span>`;
-    else if(m.team)btn=`<button class="go ${mine?'ok':''}" data-part="${esc(m.id)}" ${mine||!member?'disabled':''} aria-label="Fiz minha parte: ${esc(m.title)}">${tick}</button>`;
-    else btn=`<button class="go ${doneToday?'ok':''}" data-done="${esc(m.id)}" ${doneToday?'disabled':''} aria-label="Concluir ${esc(m.title)}">${tick}</button>`;
+    else if(m.team)btn=`<button class="go ${mine?'ok':''}" data-part="${esc(m.id)}" ${mine||!member?'disabled':''} aria-label="Fiz minha parte: ${esc(T(m))}">${tick}</button>`;
+    else btn=`<button class="go ${doneToday?'ok':''}" data-done="${esc(m.id)}" ${doneToday?'disabled':''} aria-label="Concluir ${esc(T(m))}">${tick}</button>`;
     let info;
     if(isDone)info=m.boss?'Chefão vencido por '+esc(names(bossWho(m.id))):m.team?'Equipe: '+esc(names(m.members)):'Feita por '+esc((P(m.doneBy)||{}).name||'—');
     else if(m.team)info=`Equipe: ${esc(names(m.members))} · ${ps.length}/${(m.members||[]).length} partes${mine?' · sua parte ok':''}`;
     else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'');
     return `<div class="card ${isDone||doneToday?'done':''}">${btn}
-      <div><h3>${esc(m.title)}</h3><div class="meta"><span class="tag">${esc(m.boss?'Chefão':m.cat)}</span>${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
-      ${!isDone?`<button class="x" data-edit="${esc(m.id)}">editar</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
+      <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
+      ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:!isDone?`<button class="x" data-edit="${esc(m.id)}">editar</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
       <div class="rew">+${money(isDone?pay(m):m.reward)}${m.team||m.boss?'<div class="meta" style="font-family:Rubik">cada</div>':''}<div class="stars">${starStr(m.stars||1)}</div></div></div>`}).join('');
 }
 function renderGrocery(){
@@ -363,7 +396,7 @@ function renderRank(){
   $('#rList').innerHTML=rows.length?rows.map((r,i)=>`<div class="rk"><span class="pos">${i+1}</span>${av(r.p)}
     <div><b>${esc(r.p.name)}</b> <span class="meta">Nível ${level(r.xp)}</span><div class="bar2"><i style="width:${Math.max(0,Math.round(r[k]/max*100))}%;background:${esc(r.p.color)}"></i></div></div>
     <div class="rew">${money(r.c)}<div class="stars">${starStr(weekStars(r.p.id))}</div></div></div>`).join(''):'<div class="empty">Sem jogadores ainda.</div>';
-  const ev=[...S.missions.filter(m=>m.status==='feita').map(m=>({t:m.doneAt,s:`<b>${esc(m.boss?names(bossWho(m.id)):m.team?names(m.members):(P(m.doneBy)||{}).name||'—')}</b> ${m.boss?'derrotou o chefão':'completou'} “${esc(m.title)}” <span class="rew" style="font-size:13px">+${money(pay(m))}${m.team||m.boss?' cada':''}</span>`})),
+  const ev=[...S.missions.filter(m=>m.status==='feita'&&canSee(m)).map(m=>({t:m.doneAt,s:`<b>${esc(m.boss?names(bossWho(m.id)):m.team?names(m.members):(P(m.doneBy)||{}).name||'—')}</b> ${m.boss?'derrotou o chefão':'completou'} “${esc(m.title)}” <span class="rew" style="font-size:13px">+${money(pay(m))}${m.team||m.boss?' cada':''}</span>`})),
     ...S.redemptions.map(r=>({t:r.at,s:`<b>${esc((P(r.who)||{}).name||'—')}</b> resgatou “${esc(r.title)}” <span style="color:var(--pink)">−${money(r.cost)}</span>`}))].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
   $('#feed').innerHTML=ev.length?ev.map(e=>`<li>${e.s}<div class="meta">${e.t?new Date(e.t).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></li>`).join(''):'<li class="meta">Nada ainda. Bora jogar!</li>';
 }
@@ -387,7 +420,7 @@ function complete(id){
   const m=S.missions.find(x=>x.id===id);if(!m||fullToday(m))return;
   const now=Date.now(),amt=latePay(m);
   if(m.repeat){
-    put('missions',uid(),{src:m.id,title:m.title,cat:m.cat,reward:m.reward,paid:amt,stars:m.stars,who:m.who,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});
+    put('missions',uid(),{...(m.private?{private:true,viewers:m.viewers,enc:m.enc}:{}),src:m.id,title:m.title,cat:m.cat,reward:m.reward,paid:amt,stars:m.stars,who:m.who,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});
     put('missions',m.id,{...strip(m),lastDone:today()});
   }else put('missions',m.id,{...strip(m),status:'feita',doneBy:me,doneAt:now,paid:amt});
   celebrate(amt<(+m.reward||0)?'Cumprida, com atraso':'Missão cumprida',amt);
@@ -430,7 +463,7 @@ function setupPlayers(){
 }
 const famRow=(p,i)=>`<div class="row" style="margin-bottom:8px" data-pid="${esc(p.id||'')}"><span class="av" style="background:${esc(p.color||COLORS[i%COLORS.length])}">${i+1}</span><input value="${esc(p.name)}" maxlength="24" aria-label="Nome do jogador ${i+1}" style="flex:1;width:auto">${p.pin&&P(me)?`<button type="button" class="x" data-reset="${esc(p.id)}">zerar senha</button>`:''}</div>`;
 async function hash(pid,pin){const s='opfam:'+pid+':'+pin;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'w'+h}}
-function login(id){me=id;try{localStorage.setItem('gtf_me',me)}catch(_){}close();render();toast('Bem-vindo, '+((P(id)||{}).name||''))}
+function login(id){if(id!==me)esquecerCofre();me=id;try{localStorage.setItem('gtf_me',me)}catch(_){}close();render();toast('Bem-vindo, '+((P(id)||{}).name||''))}
 function pinForm(p,force){
   const creating=force||!p.pin;
   open(`<h2>${creating?'Crie sua senha':'Olá, '+esc(p.name)}</h2><form id="pForm"><div class="row" style="justify-content:center;margin:8px 0">${av(p)}</div>
@@ -449,7 +482,7 @@ function missionForm(m){
   if(m&&m.boss)return bossForm(m);
   m=m||{title:'',cat:'Casa',who:me||'todos',reward:25,stars:2,repeat:false,team:false,members:[],due:''};
   open(`<h2>${m.id?'Editar missão':'Nova missão'}</h2><form id="mForm">
-  <label for="fT">O que precisa ser feito?</label><input id="fT" required maxlength="80" value="${esc(m.title)}" placeholder="Ex.: arrumar o quarto, estudar 30 min de matemática">
+  <label for="fT">O que precisa ser feito?</label><input id="fT" required maxlength="80" value="${esc(m.private?(trancada(m)?'':T(m)):m.title)}" placeholder="Ex.: arrumar o quarto, estudar 30 min de matemática">
   <label>Categoria</label><div class="chips" id="fC">${CATS.map(c=>`<button type="button" class="chip ${c===m.cat?'on':''}" data-v="${c}">${c}</button>`).join('')}</div>
   <label for="fW">Para quem?</label><select id="fW" ${m.team?'disabled':''}><option value="todos">Qualquer um da família</option>${S.players.map(p=>`<option value="${esc(p.id)}" ${p.id===m.who?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
   <label class="row" style="font-weight:500;gap:10px"><input type="checkbox" id="fTeam" ${m.team?'checked':''} style="width:24px;min-height:24px"> Missão em equipe: cada um faz sua parte, todos ganham</label>
@@ -458,6 +491,8 @@ function missionForm(m){
   <p class="note">Entregue depois do prazo, a missão paga metade.</p>
   <label for="fR">Recompensa${m.team?' (para cada um)':''}</label><div class="row"><div class="chips">${[10,25,50,100].map(v=>`<button type="button" class="chip" data-r="${v}">$${v}</button>`).join('')}</div><input id="fR" type="number" min="0" max="10000" inputmode="numeric" value="${+m.reward||0}" style="width:110px"></div>
   <label>Dificuldade</label><div class="row starpick" id="fS">${[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" class="${n>m.stars?'off':''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
+  <label class="row" style="font-weight:500;gap:10px"><input type="checkbox" id="fPriv" ${m.private?'checked':''} style="width:24px;min-height:24px"> Missão privada: só os envolvidos veem</label>
+  <div id="fPv" ${m.private?'':'hidden'}><p class="note" style="margin:0 0 6px">Quem pode ver (você sempre vê):</p><div class="chips" id="fV">${S.players.filter(p=>p.id!==me).map(p=>`<button type="button" class="chip ${(m.viewers||[]).includes(p.id)?'on':''}" data-vw="${esc(p.id)}">${esc(p.name.split(' ')[0])}</button>`).join('')}</div><p class="note">O texto fica cifrado com a senha do cofre. Nem quem mexe nos arquivos do Dropbox consegue ler.</p></div>
   <label class="row" style="font-weight:500;gap:10px" id="repL" ${m.team?'hidden':''}><input type="checkbox" id="fRep" ${m.repeat?'checked':''} style="width:24px;min-height:24px"> Repetir todo dia, até <input id="fPD" type="number" min="1" max="12" inputmode="numeric" value="${+m.perDay||1}" style="width:64px;min-height:40px;padding:6px" aria-label="Vezes por dia"> vez(es)</label>
   <p class="note" id="mErr" role="alert"></p>
   <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">${m.id?'Salvar':'Criar missão'}</button></div></form>`);
@@ -465,14 +500,25 @@ function missionForm(m){
   $('#fC').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;cat=b.dataset.v;$('#fC').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b))};
   $('#fS').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;stars=+b.dataset.s;$('#fS').querySelectorAll('button').forEach(x=>x.classList.toggle('off',+x.dataset.s>stars))};
   $('#fM').onclick=e=>{const b=e.target.closest('[data-m]');if(b)b.classList.toggle('on')};
-  $('#fTeam').onchange=()=>{const on=$('#fTeam').checked;$('#fM').hidden=!on;$('#fW').disabled=on;$('#repL').hidden=on};
+  $('#fTeam').onchange=()=>{const on=$('#fTeam').checked;$('#fM').hidden=!on;$('#fW').disabled=on;$('#repL').hidden=on;if(on){$('#fPriv').checked=false;$('#fPv').hidden=true}};
+  $('#fPriv').onchange=()=>{const on=$('#fPriv').checked;$('#fPv').hidden=!on;if(on){$('#fTeam').checked=false;$('#fTeam').onchange()}};
+  $('#fV').onclick=e=>{const b=e.target.closest('[data-vw]');if(b)b.classList.toggle('on')};
   $('#pane').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>$('#fR').value=b.dataset.r);
   $('#pane').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>$('#fD').value=b.dataset.dd==='sun'?nextSunday():addDays(+b.dataset.dd));
-  $('#mForm').onsubmit=e=>{e.preventDefault();const title=$('#fT').value.trim();if(!title)return;
+  $('#mForm').onsubmit=async e=>{e.preventDefault();const title=$('#fT').value.trim();if(!title)return;
+    const priv=$('#fPriv').checked;
+    if(priv){if(!me){$('#mErr').textContent='Entre com o seu jogador primeiro.';return}
+      const w=$('#fW').value,vw=[...new Set([me,...[...$('#fV').querySelectorAll('.on')].map(b=>b.dataset.vw),...(w!=='todos'?[w]:[])])];
+      const v={due:$('#fD').value||null,reward:Math.max(0,Math.round(+$('#fR').value||0)),stars,repeat:$('#fRep').checked,perDay:Math.min(12,Math.max(1,Math.round(+$('#fPD').value||1)))};
+      const salvar=async()=>{const enc=await cifrar({title,cat});const id=m.id||uid();
+        put('missions',id,{...(m.id?strip(m):{status:'ativa',createdAt:Date.now(),by:me}),title:'',cat:'Cofre',private:true,viewers:vw,enc,who:w,team:false,members:[],...v});
+        close();toast(m.id?'Missão privada atualizada':'Missão privada criada')};
+      if(!cofreKey){telaCofre(salvar);return}
+      return salvar()}
     const team=$('#fTeam').checked,members=[...$('#fM').querySelectorAll('.on')].map(b=>b.dataset.m);
     if(team&&members.length<2){$('#mErr').textContent='Escolha pelo menos 2 pessoas para a equipe.';return}
     const id=m.id||uid();
-    put('missions',id,{...(m.id?strip(m):{status:'ativa',createdAt:Date.now(),by:me||null}),title,cat,who:team?'equipe':$('#fW').value,team,members:team?members:[],due:$('#fD').value||null,reward:Math.max(0,Math.round(+$('#fR').value||0)),stars,repeat:!team&&$('#fRep').checked,perDay:Math.min(12,Math.max(1,Math.round(+$('#fPD').value||1)))});
+    put('missions',id,{...(m.id?strip(m):{status:'ativa',createdAt:Date.now(),by:me||null}),private:false,viewers:[],enc:null,title,cat,who:team?'equipe':$('#fW').value,team,members:team?members:[],due:$('#fD').value||null,reward:Math.max(0,Math.round(+$('#fR').value||0)),stars,repeat:!team&&$('#fRep').checked,perDay:Math.min(12,Math.max(1,Math.round(+$('#fPD').value||1)))});
     close();toast(m.id?'Missão atualizada':'Missão criada')};
 }
 function bossForm(b){
@@ -503,6 +549,7 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(d.cofre)telaCofre();
   else if(d.part)doPart(d.part);
   else if(d.hit)hitBoss(d.hit);
   else if(d.bedit)bossForm(S.missions.find(m=>m.id===d.bedit));
@@ -522,7 +569,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='editFam')setupPlayers();
   else if(b.id==='backPick')pickPlayer();
   else if(b.id==='newPin'){const p=P(me);if(p)pinForm(p,true)}
-  else if(b.id==='logout'){me=null;try{localStorage.removeItem('gtf_me')}catch(_){}render();pickPlayer()}
+  else if(b.id==='logout'){esquecerCofre();me=null;try{localStorage.removeItem('gtf_me')}catch(_){}render();pickPlayer()}
   else if(b.id==='addRow'){const n=$('#fam').children.length;if(n<8)$('#fam').insertAdjacentHTML('beforeend',famRow({name:''},n))}
   else if(b.id==='saveFam'){[...$('#fam').children].forEach((row,i)=>{const name=row.querySelector('input').value.trim();const id=row.dataset.pid||uid();const old=P(id);if(name)put('players',id,{...(old?strip(old):{}),name,color:(old&&old.color)||COLORS[i%COLORS.length],order:i})});close();setTimeout(()=>{if(!P(me))pickPlayer()},400)}
   else if(b.id==='finish'){if(!needMe())return;const got=S.grocery.filter(g=>g.got);const amt=10+got.length*3;got.forEach(g=>del('grocery',g.id));const now=Date.now();
@@ -752,7 +799,7 @@ function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);if(!splDone)return;if
   lerConvite();
   const tinha=carregarLocal();
   if(tinha||!dbx)marcarCarregado();
-  render();mostrarSync();bannerIOS();
+  await carregarCofre();render();mostrarSync();bannerIOS();
   const u=new URL(location.href);
   if(u.searchParams.get('code')){const c=u.searchParams.get('code');history.replaceState(null,'',REDIRECT);await trocarCodigo(c,true)}
   else if(u.searchParams.get('error')){history.replaceState(null,'',REDIRECT);toast('O Dropbox não autorizou o acesso')}
