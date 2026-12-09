@@ -52,6 +52,7 @@ button,a,input,select,label{touch-action:manipulation}
 .card.refused{border-color:var(--pink)}.recusa{color:var(--pink)}
 .go.no{border-color:var(--pink)}.go.no svg{stroke:var(--pink)}
 .tag.obg{background:var(--gold);color:#2b1d00}
+.filho summary{list-style:none;cursor:pointer}.filho summary::-webkit-details-marker{display:none}.filho .bh{display:flex;align-items:center}.filho .av{width:32px;height:32px;font-size:14px}.li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.li.ok{color:var(--mut)}.li:not(.ok){color:var(--ink);font-weight:500}
 .obr{margin-top:16px;border-radius:20px;padding:14px 16px;background:var(--panel);border:2px solid var(--gold)}.obr.ok{border-color:var(--cash)}.obr .bung{font-size:16px}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -344,11 +345,27 @@ function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
 function renderObrig(){
   const el=$('#obrig');if(!el)return;
   const L=S.missions.filter(m=>m.obrig&&m.status==='ativa'&&!m.log&&m.who===me&&canSee(m));
-  if(!me||!L.length){el.innerHTML='';return}
+  let pais='';
+  if(adulto()){
+    const hoje=sod();
+    pais=S.players.filter(p=>!/^(pai|mãe|mae)$/i.test(p.role||'')).map(p=>{
+      const O=S.missions.filter(m=>m.obrig&&m.status==='ativa'&&!m.log&&m.who===p.id),A=S.missions.filter(m=>!m.log&&!m.boss&&m.status==='ativa'&&!m.obrig&&m.who===p.id);
+      const feitas=S.missions.filter(m=>m.status==='feita'&&!m.private&&m.doneBy===p.id&&(m.doneAt||0)>=hoje);
+      if(!O.length&&!A.length&&!feitas.length)return '';
+      const fo=O.filter(fullToday),ganho=feitas.reduce((a,m)=>a+pay(m),0),ok=O.length&&fo.length===O.length;
+      return `<details class="obr filho ${ok?'ok':''}"><summary><span class="bh">${av(p)}<b style="flex:1;margin-left:10px">${esc(p.name.split(' ')[0])} hoje</b><span class="rew" style="font-size:16px">${O.length?fo.length+'/'+O.length:''}</span></span>
+      ${O.length?`<div class="hp" style="margin-top:8px"><i style="width:${Math.round(fo.length/O.length*100)}%;background:linear-gradient(90deg,var(--teal),var(--cash))"></i></div>`:''}
+      <div class="meta">${ok?'Todas as obrigatórias feitas':O.length?'Faltam '+(O.length-fo.length)+' obrigatória(s)':''} · ganhou ${money(ganho)} hoje · saldo ${money(cash(p.id))} · toque para ver</div></summary>
+      ${O.length?`<p class="gsec">Obrigatórias</p>${O.map(m=>`<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}</div>`).join('')}`:''}
+      ${A.length?`<p class="gsec">Outras missões dele(a)</p>${A.map(m=>{const pd=+m.perDay||1,c=pd>1?cntToday(m):0;return `<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}${pd>1?` (${c}/${pd})`:''}</div>`}).join('')}`:''}
+      ${feitas.length?`<p class="gsec">Feito hoje</p>${feitas.sort((a,b)=>a.doneAt-b.doneAt).map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(m.title)} <span class="rew" style="font-size:13px">+${money(pay(m))}</span></div>`).join('')}`:''}
+      </details>`}).join('');
+  }
+  if(!me||!L.length){el.innerHTML=pais;return}
   const f=L.filter(fullToday).length,pct=Math.round(f/L.length*100),ok=f===L.length;
   el.innerHTML=`<div class="obr ${ok?'ok':''}"><div class="bh"><b class="bung">${ok?'Obrigatórias: tudo feito hoje!':'Obrigatórias de hoje'}</b><span class="rew" style="font-size:18px">${f}/${L.length}</span></div>
   <div class="hp" style="margin-top:8px"><i style="width:${pct}%;background:linear-gradient(90deg,var(--teal),var(--cash))"></i></div>
-  ${ok?'':`<div class="meta">Faltam: ${esc(L.filter(m=>!fullToday(m)).map(T).join(', '))}</div>`}</div>`;
+  ${ok?'':`<div class="meta">Faltam: ${esc(L.filter(m=>!fullToday(m)).map(T).join(', '))}</div>`}</div>`+pais;
 }
 function renderBoss(){
   const el=$('#boss'),t=today();
