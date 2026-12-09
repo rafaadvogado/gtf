@@ -26,6 +26,30 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+button,a,input,select,label{touch-action:manipulation}
+.ios{margin:14px 0 0;padding:14px;border-radius:16px;background:var(--panel);border:2px solid var(--teal)}
+.ios p{margin:6px 0 10px;font-size:15px}.ios svg{width:18px;height:18px;vertical-align:-3px;stroke:var(--teal);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){
+ .hero{height:calc(178px + env(safe-area-inset-top))}
+ .title{bottom:10px}.title h1{font-size:30px}.title p{font-size:13px}
+ .me{padding-right:12px;min-height:46px}.me small{display:none}.me b{font-size:15px}
+ .cash{font-size:26px}.stars{font-size:17px}.lvl{font-size:12px}
+ .bar{margin:14px 0 10px}.bar h2{font-size:19px}.bar .btn{padding:10px 14px}
+ #mFilter,#rMode{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}#mFilter::-webkit-scrollbar,#rMode::-webkit-scrollbar{display:none}
+ #mFilter .chip,#rMode .chip{flex:none}
+ .card{padding:12px;gap:10px;border-radius:16px}.card h3{font-size:15px}.rew{font-size:15px}.rew .stars{font-size:11px;letter-spacing:1px}
+ .go{width:44px;height:44px}
+ .x{min-height:40px;padding:8px 12px 8px 0}
+ .rk{gap:10px;padding:12px}.pos{width:18px;font-size:20px}
+ .famPic{aspect-ratio:1/1}
+ .boss h3{font-size:18px}.boss .row .btn{flex:1}
+ .pane{max-height:88vh;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+ .pick{grid-template-columns:1fr 1fr}
+}
+.rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -113,6 +137,7 @@ button{cursor:pointer}
 .dbx{margin:28px 0 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 </style>
 <main class="wrap">
+<div class="ios" id="iosTip" hidden><b>Instale no iPhone</b><p>Toque em <svg viewBox="0 0 24 24" aria-label="Compartilhar"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg> Compartilhar e depois em <b>Adicionar à Tela de Início</b>. O app abre em tela cheia, como os outros.</p><div class="row"><button class="btn ghost" id="iosOk">Entendi</button></div></div>
 <section id="tab-missoes">
 <div class="bar"><h2>Missões</h2><button class="btn" data-new="mission">+ Nova missão</button></div>
 <div id="boss"></div>
@@ -147,7 +172,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 .feed ul{padding:0;margin:0}
 </style>
 <section id="tab-ranking" hidden>
-<div class="bar"><h2>Ranking</h2><div class="chips" id="rMode"><button class="chip on" data-rm="cash">Mais rico</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
+<div class="bar"><h2>Ranking</h2><button class="btn alt" id="invite" style="padding:8px 14px;min-height:44px">+ Convidar</button></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="cash">Mais rico</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
 <div class="famPic" data-fotobox hidden><img data-foto alt="A família Souza"><b>Família Souza</b></div>
 <div class="rank" id="rList"></div>
 <div class="feed"><h2 class="bung" style="font-size:18px;margin:0 0 6px">Últimas façanhas</h2><ul id="feed"></ul></div>
@@ -264,7 +289,7 @@ const av=p=>`<span class="av" style="background:${esc(p?p.color:'#555')}">${esc(
 function render(){
   const p=P(me);
   $('#meAv').outerHTML=av(p).replace('class="av"','class="av" id="meAv"');
-  $('#meName').textContent=p?p.name:'Quem é você?';
+  $('#meName').textContent=p?p.name.split(' ')[0]:'Quem é você?';
   if(p){const xp=earned(p.id),l=level(xp);
     $('#meCash').textContent=money(cash(p.id));
     $('#meStars').innerHTML=starStr(weekStars(p.id));
@@ -395,7 +420,7 @@ function pickPlayer(){
   if(!S.players.length)return setupPlayers();
   const cur=P(me);
   open(`<h2>Quem está jogando?</h2><p class="note" style="margin-top:-6px">Toque no seu nome e digite sua senha.</p><div class="pick">${S.players.map(p=>`<button data-me="${esc(p.id)}" class="${p.id===me?'on':''}">${av(p)}<b>${esc(p.name)}</b></button>`).join('')}</div>
-  ${cur?`<div class="row" style="margin-top:16px"><button class="btn ghost" id="editFam">Editar família</button><button class="btn ghost" id="newPin">Trocar minha senha</button><button class="btn ghost" id="logout">Sair</button></div>`:'<p class="note">Esqueceu a senha? Quem estiver logado pode zerar em Editar família.</p>'}`);
+  ${cur?`<div class="row" style="margin-top:16px"><button class="btn ghost" id="editFam">Editar família</button><button class="btn ghost" id="invite">Convidar alguém</button><button class="btn ghost" id="newPin">Trocar minha senha</button><button class="btn ghost" id="logout">Sair</button></div>`:'<p class="note">Esqueceu a senha? Quem estiver logado pode zerar em Editar família.</p>'}`);
 }
 function setupPlayers(){
   const base=S.players.length?S.players:[{name:'Pai'},{name:'Mãe'},{name:'Filho 1'},{name:'Filho 2'}];
@@ -642,39 +667,76 @@ function telaConexao(url){
   <p class="note">Deu erro? <button class="x" id="novoLink">gerar um novo link</button></p>`
   :`<button class="btn" style="width:100%" id="dbxGo">Entrar com o Dropbox</button>
   <p class="note">Se o Dropbox não voltar para o app (comum no iPhone), <button class="x" id="dbxCode">entre copiando um código</button>.</p>
-  <p class="note">Para a Daniele e o André não precisarem da senha do Dropbox: conecte o seu aparelho e use <b>Convidar aparelho</b> em Ajustes.</p>`}
+  <p class="note">Para a Daniele e o André não precisarem da senha do Dropbox: conecte o seu aparelho e use <b>Convidar</b> no Ranking.</p>`}
+  <label for="cvPaste">Recebeu um convite? Cole o link aqui</label><form id="cvForm" class="row"><input id="cvPaste" placeholder="https://rafaadvogado.github.io/gtf/#convite=…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;width:auto"><button class="btn alt">Entrar</button></form>
   <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Agora não</button></div>`);
   const f=$('#codForm');if(f)f.onsubmit=e=>{e.preventDefault();const c=$('#dbxcod').value.trim();if(c)trocarCodigo(c,false)};
+  const g=$('#cvForm');if(g)g.onsubmit=e=>{e.preventDefault();if(aplicarConvite($('#cvPaste').value)){close();toast('Conectado! Sincronizando…');sincronizar(true)}else toast('Esse link não é um convite válido')};
 }
 function telaAjustes(){
   if(!dbx)return telaConexao();
   open(`<h2>Ajustes</h2>
   <p><b>Dropbox:</b> conectado. Sincroniza a cada alteração e a cada 30 segundos com o app aberto.</p>
   <p class="note">${esc($('#mode').textContent)}</p>
-  <div class="row" style="margin-top:10px"><button class="btn alt" id="syncNow">Sincronizar agora</button><button class="btn ghost" id="invite">Convidar aparelho</button></div>
-  <div id="inviteBox"></div>
+  <div class="row" style="margin-top:10px"><button class="btn alt" id="syncNow">Sincronizar agora</button><button class="btn ghost" id="invite">Convidar alguém</button></div>
+  <p class="note" style="margin-top:14px"><b>Instalar no iPhone:</b> abra no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. Se o app instalado pedir conexão, use "Copiar link para o app" aqui no Safari e cole lá.</p>
+  <div class="row"><button class="btn ghost" id="iosLink">Copiar link para o app</button></div>
   <p class="note" style="margin-top:16px">Cópia automática diária na pasta <b>backups</b> do app no Dropbox (últimos 30 dias).</p>
   <div class="row" style="margin-top:14px"><button class="btn ghost" id="dbxOut">Desconectar este aparelho</button><button class="btn ghost" data-close>Fechar</button></div>`);
 }
-async function convite(){
-  try{await token()}catch(e){toast('Sem conexão com o Dropbox agora');return}
-  const link=REDIRECT+'#convite='+b64url(new TextEncoder().encode(JSON.stringify({r:dbx.refresh})));
-  $('#inviteBox').innerHTML=`<p class="note" style="margin-top:12px">Envie este link para o celular da Daniele ou do André (por exemplo, pelo WhatsApp) e abra lá. Ele conecta o aparelho sem pedir a senha do Dropbox. <b>Quem tiver o link acessa os dados do app da família</b>: não publique em grupos.</p>
-  <input readonly id="invLink" style="margin-top:8px"><div class="row" style="margin-top:8px"><button class="btn" id="copyInv">Copiar link</button></div>`;
-  $('#invLink').value=link;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const instalado=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let convP=null;
+function linkConvite(pid){return REDIRECT+'#convite='+b64url(new TextEncoder().encode(JSON.stringify({r:dbx.refresh,p:pid||undefined})))}
+function aplicarConvite(txt){
+  const m=String(txt||'').match(/convite=([\w-]+)/);if(!m)return false;
+  try{const s=m[1].replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))));
+    if(!j.r)return false;salvarToken({refresh:j.r,access:null,exp:0});convP=j.p||null;return true}catch(e){return false}
 }
 function lerConvite(){
-  const m=location.hash.match(/^#convite=([\w-]+)/);if(!m)return;
+  if(!/^#convite=/.test(location.hash))return;
+  const ok=aplicarConvite(location.hash);
   try{history.replaceState(null,'',REDIRECT)}catch(e){location.hash=''}
-  try{const s=m[1].replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))));
-    if(j.r){salvarToken({refresh:j.r,access:null,exp:0});toast('Aparelho conectado à família!')}}catch(e){toast('Convite inválido')}
+  toast(ok?'Bem-vindo à família! Conectando…':'Convite inválido');
+}
+async function telaConvite(pid){
+  if(!dbx)return telaConexao();
+  try{await token()}catch(e){toast('Sem conexão com o Dropbox agora');return}
+  pid=pid||'';
+  open(`<h2>Convidar para a família</h2>
+  <p class="note" style="margin-top:-6px">O convite conecta o celular da pessoa ao app, sem pedir a senha do Dropbox.</p>
+  <label>Para quem é o convite?</label><div class="chips" id="cvWho">${S.players.map(p=>`<button type="button" class="chip ${p.id===pid?'on':''}" data-cv="${esc(p.id)}">${esc(p.name.split(' ')[0])}</button>`).join('')}<button type="button" class="chip ${pid?'':'on'}" data-cv="">Outra pessoa</button></div>
+  <div class="row" style="margin-top:16px">${navigator.share?'<button class="btn" id="cvShare" style="flex:1">Enviar convite</button>':''}<a class="btn alt" id="cvWa" style="flex:1;text-align:center;text-decoration:none" target="_blank" rel="noopener">WhatsApp</a></div>
+  <div class="row" style="margin-top:8px"><button class="btn ghost" id="cvCopy" style="flex:1">Copiar link</button><button class="btn ghost" id="cvQr" style="flex:1">Mostrar QR code</button></div>
+  <div id="cvQrBox" style="display:grid;place-items:center;margin-top:12px"></div>
+  <p class="note"><b>Quem receber:</b> abre o link no Safari, toca no próprio nome e cria a senha. Para instalar, toca em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>
+  <p class="note">Quem tiver o link entra nos dados do app da família: mande só para quem é da casa.</p>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" data-close style="width:100%">Fechar</button></div>`);
+  const upd=()=>{const l=linkConvite(pid),nome=(P(pid)||{}).name;
+    $('#cvWa').href='https://wa.me/?text='+encodeURIComponent((nome?nome.split(' ')[0]+', esse':'Esse')+' é o seu convite para o Souza City, o app de missões da família: '+l);
+    if($('#cvQrBox').innerHTML)qr();return l};
+  const qr=()=>carregarQR().then(()=>{const q=qrcode(0,'L');q.addData(linkConvite(pid));q.make();$('#cvQrBox').innerHTML=q.createSvgTag({cellSize:5,margin:3});const s=$('#cvQrBox svg');if(s){s.style.background='#fff';s.style.borderRadius='12px';s.style.maxWidth='100%';s.style.height='auto'}}).catch(()=>toast('Não consegui gerar o QR code'));
+  upd();
+  $('#cvWho').onclick=e=>{const b=e.target.closest('[data-cv]');if(!b)return;pid=b.dataset.cv;$('#cvWho').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));upd()};
+  if($('#cvShare'))$('#cvShare').onclick=()=>navigator.share({title:'Souza City',text:'Seu convite para o app de missões da família:',url:upd()}).catch(()=>{});
+  $('#cvCopy').onclick=()=>copiar(upd());
+  $('#cvQr').onclick=qr;
+}
+let qrP=null;
+function carregarQR(){return qrP=qrP||new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=ok;s.onerror=()=>{qrP=null;no()};document.head.appendChild(s)})}
+function copiar(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Link copiado'),()=>{const i=document.createElement('textarea');i.value=t;document.body.appendChild(i);i.select();try{document.execCommand('copy');toast('Link copiado')}catch(_){}i.remove()})}
+function bannerIOS(){
+  const el=$('#iosTip');if(!el)return;
+  let off=false;try{off=localStorage.getItem('gtf_ios_ok')==='1'}catch(e){}
+  el.hidden=!isIOS||instalado()||off;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='openCfg')telaAjustes();else if(b.id==='syncNow'){close();sincronizar(true)}
   else if(b.id==='dbxGo')entrarDropbox();else if(b.id==='dbxCode')entrarDropbox(true);else if(b.id==='novoLink')prepararCodigo(true);
   else if(b.id==='dbxOut'){sairDropbox();close();toast('Aparelho desconectado. Os dados continuam no Dropbox.')}
-  else if(b.id==='invite')convite();
-  else if(b.id==='copyInv'){const i=$('#invLink');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>toast('Link copiado'),()=>{try{document.execCommand('copy');toast('Link copiado')}catch(_){}})}
+  else if(b.id==='invite')telaConvite();
+  else if(b.id==='iosOk'){try{localStorage.setItem('gtf_ios_ok','1')}catch(_){}bannerIOS()}
+  else if(b.id==='iosLink'){if(dbx)copiar(linkConvite(me||''))}
 });
 
 /* ---------- abertura ---------- */
@@ -685,12 +747,12 @@ spl.onclick=hideSplash;
 
 
 /* ---------- início ---------- */
-function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);if(!splDone)return;if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
+function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
 (async()=>{
   lerConvite();
   const tinha=carregarLocal();
   if(tinha||!dbx)marcarCarregado();
-  render();mostrarSync();
+  render();mostrarSync();bannerIOS();
   const u=new URL(location.href);
   if(u.searchParams.get('code')){const c=u.searchParams.get('code');history.replaceState(null,'',REDIRECT);await trocarCodigo(c,true)}
   else if(u.searchParams.get('error')){history.replaceState(null,'',REDIRECT);toast('O Dropbox não autorizou o acesso')}
