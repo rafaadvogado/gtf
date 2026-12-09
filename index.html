@@ -54,6 +54,14 @@ button,a,input,select,label{touch-action:manipulation}
 .tag.obg{background:var(--gold);color:#2b1d00}
 .filho summary{list-style:none;cursor:pointer}.filho summary::-webkit-details-marker{display:none}.filho .bh{display:flex;align-items:center}.filho .av{width:32px;height:32px;font-size:14px}.li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.li.ok{color:var(--mut)}.li:not(.ok){color:var(--ink);font-weight:500}
 .obr{margin-top:16px;border-radius:20px;padding:14px 16px;background:var(--panel);border:2px solid var(--gold)}.obr.ok{border-color:var(--cash)}.obr .bung{font-size:16px}
+.jail{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.92) 0 38px,rgba(40,40,60,.92) 38px 46px)}
+.jl{text-align:center;max-width:420px;background:rgba(22,10,43,.94);border:3px solid #d7263d;border-radius:24px;padding:24px 20px;position:relative;overflow:hidden}
+.jl>.bung{display:block;font-size:clamp(56px,18vw,84px);line-height:1;color:#ff2d55;text-shadow:4px 4px 0 #1e3aff,0 0 24px rgba(255,45,85,.6);margin:10px 0 6px}
+.sirene{position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#ff2d55 50%,#1e3aff 50%);animation:sir 0.6s steps(2) infinite}
+@keyframes sir{50%{background:linear-gradient(90deg,#1e3aff 50%,#ff2d55 50%)}}
+.jm{font-size:18px;margin:4px 0}.jr{margin:8px 0;color:var(--mut)}
+.jc{margin:14px auto;padding:12px;border-radius:16px;background:#100621;display:grid;gap:2px}.jc span{font-size:13px;color:var(--mut)}.jc b{font-size:30px;color:var(--sun)}.jc small{color:var(--mut)}
+body.preso nav{z-index:4}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -230,6 +238,7 @@ nav button.on{color:var(--pink)}
 
 <div class="sheet" id="sheet"><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
+<div class="jail" id="jail" hidden></div>
 <div class="win" id="win"><div><b id="winT">Missão cumprida</b><span id="winC"></span></div></div>
 
 <script>
@@ -329,6 +338,7 @@ function telaCofre(depois){
 function render(){
   const p=P(me);
   $('#meAv').outerHTML=av(p).replace('class="av"','class="av" id="meAv"');
+  renderPreso();
   $('#meName').textContent=p?p.name.split(' ')[0]:'Quem é você?';
   if(p){const xp=earned(p.id),l=level(xp);
     $('#meCash').textContent=money(cash(p.id));
@@ -355,10 +365,11 @@ function renderObrig(){
       const fo=O.filter(fullToday),ganho=feitas.reduce((a,m)=>a+pay(m),0),ok=O.length&&fo.length===O.length;
       return `<details class="obr filho ${ok?'ok':''}"><summary><span class="bh">${av(p)}<b style="flex:1;margin-left:10px">${esc(p.name.split(' ')[0])} hoje</b><span class="rew" style="font-size:16px">${O.length?fo.length+'/'+O.length:''}</span></span>
       ${O.length?`<div class="hp" style="margin-top:8px"><i style="width:${Math.round(fo.length/O.length*100)}%;background:linear-gradient(90deg,var(--teal),var(--cash))"></i></div>`:''}
-      <div class="meta">${ok?'Todas as obrigatórias feitas':O.length?'Faltam '+(O.length-fo.length)+' obrigatória(s)':''} · ganhou ${money(ganho)} hoje · saldo ${money(cash(p.id))} · toque para ver</div></summary>
+      <div class="meta">${presoDe(p.id)?'<b style="color:var(--pink)">PRESO</b> · ':''}${ok?'Todas as obrigatórias feitas':O.length?'Faltam '+(O.length-fo.length)+' obrigatória(s)':''} · ganhou ${money(ganho)} hoje · saldo ${money(cash(p.id))} · toque para ver</div></summary>
       ${O.length?`<p class="gsec">Obrigatórias</p>${O.map(m=>`<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}</div>`).join('')}`:''}
       ${A.length?`<p class="gsec">Outras missões dele(a)</p>${A.map(m=>{const pd=+m.perDay||1,c=pd>1?cntToday(m):0;return `<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}${pd>1?` (${c}/${pd})`:''}</div>`}).join('')}`:''}
       ${feitas.length?`<p class="gsec">Feito hoje</p>${feitas.sort((a,b)=>a.doneAt-b.doneAt).map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(m.title)} <span class="rew" style="font-size:13px">+${money(pay(m))}</span></div>`).join('')}`:''}
+      ${(()=>{const j=presoDe(p.id);return `<div class="row" style="margin-top:12px">${j?`<span class="tag late">PRESO · faltam ${faltaTxt(j.ate-Date.now())}</span><button class="btn ghost" data-soltar="${esc(p.id)}">Soltar agora</button>`:`<button class="btn ghost" data-prender="${esc(p.id)}">Colocar de castigo</button>`}</div>`})()}
       </details>`}).join('');
   }
   if(!me||!L.length){el.innerHTML=pais;return}
@@ -428,10 +439,10 @@ function renderRank(){
   const rows=S.players.map(p=>({p,xp:earned(p.id),c:cash(p.id)})).sort((a,b)=>b[k]-a[k]||b.xp-a.xp);
   const max=Math.max(1,...rows.map(r=>r[k]));
   $('#rList').innerHTML=rows.length?rows.map((r,i)=>`<div class="rk"><span class="pos">${i+1}</span>${av(r.p)}
-    <div><b>${esc(r.p.name)}</b> <span class="meta">Nível ${level(r.xp)}</span><div class="bar2"><i style="width:${Math.max(0,Math.round(r[k]/max*100))}%;background:${esc(r.p.color)}"></i></div></div>
+    <div><b>${esc(r.p.name)}</b> <span class="meta">${presoDe(r.p.id)?'<span class="tag late">PRESO</span>':''}Nível ${level(r.xp)}</span><div class="bar2"><i style="width:${Math.max(0,Math.round(r[k]/max*100))}%;background:${esc(r.p.color)}"></i></div></div>
     <div class="rew">${money(r.c)}<div class="stars">${starStr(weekStars(r.p.id))}</div></div></div>`).join(''):'<div class="empty">Sem jogadores ainda.</div>';
   const ev=[...S.missions.filter(m=>m.status==='feita'&&canSee(m)).map(m=>({t:m.doneAt,s:`<b>${esc(m.boss?names(bossWho(m.id)):m.team?names(m.members):(P(m.doneBy)||{}).name||'—')}</b> ${m.boss?'derrotou o chefão':'completou'} “${esc(m.title)}” <span class="rew" style="font-size:13px">+${money(pay(m))}${m.team||m.boss?' cada':''}</span>`})),
-    ...S.redemptions.map(r=>({t:r.at,s:`<b>${esc((P(r.who)||{}).name||'—')}</b> resgatou “${esc(r.title)}” <span style="color:var(--pink)">−${money(r.cost)}</span>`}))].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
+    ...S.redemptions.map(r=>({t:r.at,s:`<b>${esc((P(r.who)||{}).name||'—')}</b> ${r.multa?'levou':'resgatou'} “${esc(r.title)}” <span style="color:var(--pink)">−${money(r.cost)}</span>`}))].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
   $('#feed').innerHTML=ev.length?ev.map(e=>`<li>${e.s}<div class="meta">${e.t?new Date(e.t).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></li>`).join(''):'<li class="meta">Nada ainda. Bora jogar!</li>';
 }
 function inicioSemana(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return +d}
@@ -457,8 +468,40 @@ $('#tUndo').onclick=()=>{if(undoFn)undoFn();$('#toast').style.display='none';und
 function celebrate(title,amt){$('#winT').textContent=title;$('#winC').textContent='+'+money(amt);const w=$('#win');w.classList.remove('show');void w.offsetWidth;w.classList.add('show');setTimeout(()=>w.classList.remove('show'),2300)}
 function needMe(){if(!P(me)){pickPlayer();return false}return true}
 
+/* ---------- castigo: jogador PRESO (não ganha nem resgata nada até a hora marcada) ---------- */
+const presoDe=pid=>{const p=P(pid);return p&&p.preso&&p.preso.ate>Date.now()?p.preso:null};
+function faltaTxt(ms){const h=Math.ceil(ms/36e5);return h>=48?Math.ceil(h/24)+' dias':h>=24?'1 dia e '+(h-24)+'h':h+'h'}
+function bloqueado(){if(presoDe(me)){renderPreso();toast('Você está preso: nada conta até ser liberado');return true}return false}
+function renderPreso(){
+  const j=presoDe(me),el=$('#jail');document.body.classList.toggle('preso',!!j);
+  if(!j){el.hidden=true;return}
+  const ate=new Date(j.ate);
+  el.hidden=false;el.innerHTML=`<div class="jl"><div class="sirene"></div><b class="bung">PRESO</b>
+  <p class="jm">${esc((P(me)||{}).name.split(' ')[0])}, você está de castigo.</p>
+  ${j.motivo?`<p class="jr">Motivo: ${esc(j.motivo)}</p>`:''}
+  <div class="jc"><span>Liberado em</span><b class="bung">${faltaTxt(j.ate-Date.now())}</b><small>${ate.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>
+  ${j.multa?`<p class="jr">Multa: <b style="color:var(--pink)">−${money(j.multa)}</b></p>`:''}
+  <p class="note" style="color:#ffd0e4">Enquanto estiver preso, missões não contam e a Loja fica fechada.</p>
+  <button class="btn ghost" id="meBtn2">Trocar jogador</button></div>`;
+}
+function telaPrender(pid){
+  const p=P(pid);if(!p||!adulto())return;
+  open(`<h2>Castigo: ${esc(p.name.split(' ')[0])}</h2><form id="jForm">
+  <label>Gravidade (preenche tempo e multa)</label><div class="chips" id="jPre"><button type="button" class="chip" data-jp="24,50">Leve</button><button type="button" class="chip" data-jp="48,150">Médio</button><button type="button" class="chip" data-jp="72,300">Grave</button></div>
+  <label for="jMot">Motivo</label><input id="jMot" maxlength="100" placeholder="Ex.: brigou com a irmã, mentiu, não fez a tarefa">
+  <label for="jH">Tempo de castigo</label><div class="row"><select id="jH" style="flex:1;width:auto"><option value="2">2 horas</option><option value="6">6 horas</option><option value="24" selected>1 dia</option><option value="48">2 dias</option><option value="72">3 dias</option><option value="168">1 semana</option></select></div>
+  <label for="jM">Multa (tira do saldo)</label><input id="jM" type="number" min="0" inputmode="numeric" value="50">
+  <p class="note">Saldo atual: ${money(cash(pid))}. Referência: as obrigatórias do dia dele valem cerca de $150.</p>
+  <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1;background:#d7263d;box-shadow:0 4px 0 #7d1020">Prender</button></div></form>`);
+  $('#jPre').onclick=e=>{const b=e.target.closest('[data-jp]');if(!b)return;const [h,m]=b.dataset.jp.split(',');$('#jH').value=h;$('#jM').value=m;$('#jPre').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#jForm').onsubmit=e=>{e.preventDefault();const cur=P(pid);const h=+$('#jH').value||24,multa=Math.max(0,Math.round(+$('#jM').value||0)),motivo=$('#jMot').value.trim()||null,ag=Date.now();
+    put('players',pid,{...strip(cur),preso:{ate:ag+h*36e5,desde:ag,motivo,multa,por:me}});
+    if(multa)put('redemptions',uid(),{title:'Multa'+(motivo?': '+motivo:''),cost:multa,who:pid,at:ag,multa:true});
+    close();toast(cur.name.split(' ')[0]+' está preso por '+faltaTxt(h*36e5))};
+}
+function soltar(pid){const p=P(pid);if(!p||!adulto())return;put('players',pid,{...strip(p),preso:null});toast(p.name.split(' ')[0]+' foi solto')}
 function complete(id){
-  if(!needMe())return;
+  if(!needMe()||bloqueado())return;
   const m=S.missions.find(x=>x.id===id);if(!m||fullToday(m))return;
   const now=Date.now(),amt=latePay(m);
   if(m.repeat){
@@ -468,7 +511,7 @@ function complete(id){
   celebrate(amt<(+m.reward||0)?'Cumprida, com atraso':'Missão cumprida',amt);
 }
 function doPart(id){
-  if(!needMe())return;
+  if(!needMe()||bloqueado())return;
   const m=S.missions.find(x=>x.id===id);if(!m)return;
   const ps=partsOf(m.id);if(ps.includes(me)||!(m.members||[]).includes(me))return;
   const all=(m.members||[]).every(i=>i===me||ps.includes(i)),amt=latePay(m);
@@ -477,7 +520,7 @@ function doPart(id){
   else toast('Sua parte está feita! Faltam '+((m.members||[]).length-ps.length-1))
 }
 function hitBoss(id){
-  if(!needMe())return;
+  if(!needMe()||bloqueado())return;
   const b=S.missions.find(x=>x.id===id);if(!b||b.status!=='ativa')return;
   const n=S.hits.filter(h=>h.boss===b.id).length+1,tg=Math.max(1,+b.target||1);
   put('hits',uid(),{boss:b.id,who:me,at:Date.now()});
@@ -625,6 +668,9 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(d.prender)telaPrender(d.prender);
+  else if(d.soltar)soltar(d.soltar);
+  else if(b.id==='meBtn2')pickPlayer();
   else if(d.recusar){const m=S.missions.find(x=>x.id===d.recusar);if(m)marcarVistas([chaveVista(m)]);telaRecusa(d.recusar)}
   else if(d.aceitar){const m=S.missions.find(x=>x.id===d.aceitar);if(!m)return;marcarVistas([chaveVista(m)]);put('missions',m.id,{...strip(m),accepted:true,acceptedBy:me,acceptedAt:Date.now()});b.closest('.card').remove();toast('Missão aceita! Boa sorte');if(!$('#pane [data-aceitar]'))close()}
   else if(d.cofre)telaCofre();
@@ -639,7 +685,7 @@ document.addEventListener('click',e=>{
   else if(d.new==='reward')rewardForm();
   else if(d.got){const g=S.grocery.find(x=>x.id===d.got);if(g)put('grocery',g.id,{...strip(g),got:!g.got})}
   else if(d.gdel){const g=S.grocery.find(x=>x.id===d.gdel);if(!g)return;del('grocery',g.id);toast('Item removido',()=>put('grocery',g.id,strip(g)))}
-  else if(d.buy){if(!needMe())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost||usoNoPeriodo(r,me))return;const id=uid();put('redemptions',id,{reward:r.id,title:r.title,cost:r.cost,who:me,at:Date.now()});celebrate('Prêmio resgatado',0);$('#winC').textContent=r.title;toast('Resgatado: '+r.title,()=>del('redemptions',id))}
+  else if(d.buy){if(!needMe()||bloqueado())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost||usoNoPeriodo(r,me))return;const id=uid();put('redemptions',id,{reward:r.id,title:r.title,cost:r.cost,who:me,at:Date.now()});celebrate('Prêmio resgatado',0);$('#winC').textContent=r.title;toast('Resgatado: '+r.title,()=>del('redemptions',id))}
   else if(d.redit)rewardForm(S.rewards.find(x=>x.id===d.redit));
   else if(d.rdel){const r=S.rewards.find(x=>x.id===d.rdel);if(!r)return;del('rewards',r.id);toast('Prêmio apagado',()=>put('rewards',r.id,strip(r)))}
   else if(d.me){const p=P(d.me);if(!p)return;if(p.id===me)close();else pinForm(p)}
@@ -651,7 +697,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='logout'){esquecerCofre();me=null;try{localStorage.removeItem('gtf_me')}catch(_){}render();pickPlayer()}
   else if(b.id==='addRow'){const n=$('#fam').children.length;if(n<8)$('#fam').insertAdjacentHTML('beforeend',famRow({name:''},n))}
   else if(b.id==='saveFam'){[...$('#fam').children].forEach((row,i)=>{const name=row.querySelector('input').value.trim();const id=row.dataset.pid||uid();const old=P(id);if(name)put('players',id,{...(old?strip(old):{}),name,color:(old&&old.color)||COLORS[i%COLORS.length],order:i})});close();setTimeout(()=>{if(!P(me))pickPlayer()},400)}
-  else if(b.id==='finish'){if(!needMe())return;const got=S.grocery.filter(g=>g.got);const amt=10+got.length*3;got.forEach(g=>del('grocery',g.id));const now=Date.now();
+  else if(b.id==='finish'){if(!needMe()||bloqueado())return;const got=S.grocery.filter(g=>g.got);const amt=10+got.length*3;got.forEach(g=>del('grocery',g.id));const now=Date.now();
     put('missions',uid(),{title:'Corrida ao mercado ('+got.length+(got.length>1?' itens':' item')+')',cat:'Mercado',reward:amt,stars:Math.min(5,1+Math.floor(got.length/6)),who:me,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});celebrate('Compra feita',amt)}
 });
 $('#gForm').onsubmit=e=>{e.preventDefault();const n=$('#gName').value.trim();if(!n)return;put('grocery',uid(),{name:n,sec:$('#gSec').value,got:false,at:Date.now(),by:me||null});$('#gName').value='';$('#gName').focus()};
@@ -886,7 +932,7 @@ function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);if(!splDone)return;if
   else setTimeout(()=>{if(!$('#sheet').classList.contains('open'))telaConexao()},2200);
   carregarFoto();
   setTimeout(()=>{if(S.players.length&&!P(me)&&!$('#sheet').classList.contains('open'))pickPlayer()},2300);
-  setInterval(()=>{if(document.visibilityState==='visible')sincronizar()},30000);
+  setInterval(()=>{if(document.visibilityState==='visible'){sincronizar();renderPreso()}},30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar()});
   addEventListener('online',()=>sincronizar());
 })();
