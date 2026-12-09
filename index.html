@@ -368,7 +368,7 @@ function renderObrig(){
       <div class="meta">${presoDe(p.id)?'<b style="color:var(--pink)">PRESO</b> · ':''}${ok?'Todas as obrigatórias feitas':O.length?'Faltam '+(O.length-fo.length)+' obrigatória(s)':''} · ganhou ${money(ganho)} hoje · saldo ${money(cash(p.id))} · toque para ver</div></summary>
       ${O.length?`<p class="gsec">Obrigatórias</p>${O.map(m=>`<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}</div>`).join('')}`:''}
       ${A.length?`<p class="gsec">Outras missões dele(a)</p>${A.map(m=>{const pd=+m.perDay||1,c=pd>1?cntToday(m):0;return `<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}${pd>1?` (${c}/${pd})`:''}</div>`}).join('')}`:''}
-      ${feitas.length?`<p class="gsec">Feito hoje</p>${feitas.sort((a,b)=>a.doneAt-b.doneAt).map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(m.title)} <span class="rew" style="font-size:13px">+${money(pay(m))}</span></div>`).join('')}`:''}
+      ${feitas.length?`<p class="gsec">Feito hoje</p>${feitas.sort((a,b)=>a.doneAt-b.doneAt).map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(m.title)} <span class="rew" style="font-size:13px">+${money(pay(m))}</span>${podeDesfazer(m)?` <button class="x" data-desf="${esc(m.id)}" style="min-height:32px;padding:4px 0 4px 8px;color:var(--pink)">desfazer</button>`:''}</div>`).join('')}`:''}
       ${(()=>{const j=presoDe(p.id);return `<div class="row" style="margin-top:12px">${j?`<span class="tag late">PRESO · faltam ${faltaTxt(j.ate-Date.now())}</span><button class="btn ghost" data-soltar="${esc(p.id)}">Soltar agora</button>`:`<button class="btn ghost" data-prender="${esc(p.id)}">Colocar de castigo</button>`}</div>`})()}
       </details>`}).join('');
   }
@@ -419,7 +419,7 @@ function renderMissions(){
     else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'')+(paraMim?' · enviada por '+esc(((P(m.by)||{}).name||'').split(' ')[0]):'')+(m.accepted&&m.by===me&&m.who!==me?' · aceita ✓':'');
     return `<div class="card ${isDone||doneToday?'done':''} ${rec?'refused':''}">${btn}
       <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.obrig?'<span class="tag obg">Obrigatória</span>':''}${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
-      ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:paraMim?`<button class="mini" data-recusar="${esc(m.id)}">Recusar</button>`:m.obrig&&m.by&&m.by!==me&&m.who===me?'':!isDone?`<button class="x" data-edit="${esc(m.id)}">${rec?'editar e mandar de novo':'editar'}</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
+      ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:paraMim?`<button class="mini" data-recusar="${esc(m.id)}">Recusar</button>`:isDone&&podeDesfazer(m)?`<button class="x" data-desf="${esc(m.id)}" style="color:var(--pink)">desfazer (não foi feita)</button>`:m.obrig&&m.by&&m.by!==me&&m.who===me?'':!isDone?`<button class="x" data-edit="${esc(m.id)}">${rec?'editar e mandar de novo':'editar'}</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
       <div class="rew">+${money(isDone?pay(m):m.reward)}${m.team||m.boss?'<div class="meta" style="font-family:Rubik">cada</div>':''}<div class="stars">${starStr(m.stars||1)}</div></div></div>`}).join('');
 }
 function renderGrocery(){
@@ -500,6 +500,23 @@ function telaPrender(pid){
     close();toast(cur.name.split(' ')[0]+' está preso por '+faltaTxt(h*36e5))};
 }
 function soltar(pid){const p=P(pid);if(!p||!adulto())return;put('players',pid,{...strip(p),preso:null});toast(p.name.split(' ')[0]+' foi solto')}
+const podeDesfazer=m=>adulto()&&m.status==='feita'&&!m.boss&&!m.team&&!!m.doneBy;
+function telaDesfazer(id){
+  const m=S.missions.find(x=>x.id===id);if(!m||!podeDesfazer(m))return;
+  const nome=((P(m.doneBy)||{}).name||'—').split(' ')[0];
+  open(`<h2>Desfazer missão?</h2><p style="margin-top:-6px">“${esc(T(m))}”, marcada por ${esc(nome)} ${m.doneAt?'em '+esc(new Date(m.doneAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):''}.</p>
+  <p>${esc(nome)} perde <b style="color:var(--pink)">${money(pay(m))}</b> e a missão volta a ficar pendente.</p>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Voltar</button><button class="btn" id="desfOk" style="flex:1">Desfazer</button></div>`);
+  $('#desfOk').onclick=()=>{desfazer(id);close()};
+}
+function desfazer(id){
+  const m=S.missions.find(x=>x.id===id);if(!m||!podeDesfazer(m))return;
+  const nome=((P(m.doneBy)||{}).name||'').split(' ')[0];
+  if(m.log){del('missions',m.id);const src=S.missions.find(x=>x.id===m.src);
+    if(src&&src.lastDone===today()&&!S.missions.some(x=>x.src===src.id&&x.status==='feita'&&(x.doneAt||0)>=sod()))put('missions',src.id,{...strip(src),lastDone:null})}
+  else{const {doneBy,doneAt,paid,...r}=strip(m);put('missions',m.id,{...r,status:'ativa'})}
+  toast('Desfeito: '+nome+' perdeu '+money(pay(m)));
+}
 function complete(id){
   if(!needMe()||bloqueado())return;
   const m=S.missions.find(x=>x.id===id);if(!m||fullToday(m))return;
@@ -668,6 +685,7 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(d.desf)telaDesfazer(d.desf);
   else if(d.prender)telaPrender(d.prender);
   else if(d.soltar)soltar(d.soltar);
   else if(b.id==='meBtn2')pickPlayer();
