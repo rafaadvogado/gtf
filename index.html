@@ -63,6 +63,10 @@ button,a,input,select,label{touch-action:manipulation}
 .jc{margin:14px auto;padding:12px;border-radius:16px;background:#100621;display:grid;gap:2px}.jc span{font-size:13px;color:var(--mut)}.jc b{font-size:30px;color:var(--sun)}.jc small{color:var(--mut)}
 body.preso nav{z-index:4}
 .fer{margin-top:16px;display:flex;gap:12px;align-items:center;border-radius:18px;padding:12px 14px;background:var(--panel);border:2px dashed var(--line)}.fer.on{border:2px solid var(--teal);background:linear-gradient(135deg,#0d3a40,#241240)}.fer .bung{font-size:15px}
+.rk{cursor:pointer}.rk:active{transform:scale(.99)}
+.av.rosto{background-color:#160a2b;background-repeat:no-repeat}
+.perfil .ph{display:flex;gap:14px;align-items:center;margin-bottom:14px}.perfil h2{font-size:22px}
+.stt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.stt>div{background:#100621;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid}.stt span{font-size:12px;color:var(--mut)}.stt b{font-family:Bungee;font-size:20px;font-weight:400;color:var(--ink)}.stt b.cashv{color:var(--cash)}.stt small{font-size:12px;color:var(--mut)}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -376,7 +380,7 @@ function renderObrig(){
       const feitas=S.missions.filter(m=>m.status==='feita'&&!m.private&&m.doneBy===p.id&&(m.doneAt||0)>=hoje);
       if(!O.length&&!A.length&&!feitas.length)return '';
       const fo=O.filter(fullToday),ganho=feitas.reduce((a,m)=>a+pay(m),0),ok=O.length&&fo.length===O.length;
-      return `<details class="obr filho ${ok?'ok':''}"><summary><span class="bh">${av(p)}<b style="flex:1;margin-left:10px">${esc(p.name.split(' ')[0])} hoje</b><span class="rew" style="font-size:16px">${O.length?fo.length+'/'+O.length:''}</span></span>
+      return `<details class="obr filho ${ok?'ok':''}"><summary><span class="bh">${av(p)}<b style="flex:1;margin-left:10px">${esc(p.name.split(' ')[0])} hoje</b><button class="x" data-perfil="${esc(p.id)}" style="margin-right:10px">perfil</button><span class="rew" style="font-size:16px">${O.length?fo.length+'/'+O.length:''}</span></span>
       ${O.length?`<div class="hp" style="margin-top:8px"><i style="width:${Math.round(fo.length/O.length*100)}%;background:linear-gradient(90deg,var(--teal),var(--cash))"></i></div>`:''}
       <div class="meta">${presoDe(p.id)?'<b style="color:var(--pink)">PRESO</b> · ':''}${ok?'Todas as obrigatórias feitas':O.length?'Faltam '+(O.length-fo.length)+' obrigatória(s)':''} · ganhou ${money(ganho)} hoje · saldo ${money(cash(p.id))} · toque para ver</div></summary>
       ${O.length?`<p class="gsec">Obrigatórias</p>${O.map(m=>`<div class="li ${fullToday(m)?'ok':''}">${fullToday(m)?'✓':'○'} ${esc(m.title)}</div>`).join('')}`:''}
@@ -501,6 +505,34 @@ async function compartilharRanking(){
   const url=URL.createObjectURL(blob);
   open(`<h2>Ranking pronto</h2><img src="${url}" alt="Imagem do ranking" style="width:100%;border-radius:16px"><p class="note">Toque e segure na imagem para salvar ou compartilhar.</p><div class="row" style="margin-top:10px"><a class="btn alt" href="${url}" download="souza-city-ranking.png" style="flex:1;text-align:center;text-decoration:none">Baixar imagem</a><button class="btn ghost" data-close>Fechar</button></div>`);
 }
+/* ---------- perfil de um jogador ---------- */
+function fotoRosto(pid,tam){
+  let u=null;try{u=localStorage.getItem('gtf_foto')}catch(e){}
+  const b=((S.settings.find(x=>x.id==='rostos')||{}).boxes||{})[pid],p=P(pid);
+  if(!u||!b)return `<span class="av" style="width:${tam}px;height:${tam}px;font-size:${Math.round(tam*.42)}px;background:${esc(p?p.color:'#555')}">${esc(p?(p.name||'?')[0].toUpperCase():'?')}</span>`;
+  const [x,y,w,h]=b;return `<span class="av rosto" style="width:${tam}px;height:${tam}px;border:3px solid ${esc(p.color||'#fff')};background-image:url(${u});background-size:${100/w}% ${100/h}%;background-position:${x/(1-w)*100}% ${y/(1-h)*100}%"></span>`;
+}
+function verPerfil(pid){
+  const p=P(pid);if(!p)return;
+  const hoje=sod(),sem=inicioSemana(),xp=earned(pid),l=level(xp),j=presoDe(pid);
+  const feitas=S.missions.filter(m=>m.status==='feita'&&canSee(m)&&gets(m,pid)&&(m.doneAt||0)>=sem).sort((a,b)=>b.doneAt-a.doneAt);
+  const ganhoHoje=S.missions.filter(m=>m.status==='feita'&&gets(m,pid)&&(m.doneAt||0)>=hoje).reduce((t,m)=>t+pay(m),0);
+  const gastos=S.redemptions.filter(r=>r.who===pid&&(r.at||0)>=sem).sort((a,b)=>b.at-a.at);
+  const pos=S.players.map(x=>({id:x.id,w:ganhoSemana(x.id)})).sort((a,b)=>b.w-a.w).findIndex(x=>x.id===pid)+1;
+  const porDia={};feitas.forEach(m=>{const d=new Date(m.doneAt);const k=ymd(d);(porDia[k]=porDia[k]||[]).push(m)});
+  const nomeDia=k=>k===today()?'Hoje':k===ymd(new Date(Date.now()-864e5))?'Ontem':new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
+  open(`<div class="perfil"><div class="ph">${fotoRosto(pid,84)}<div><h2 style="margin:0">${esc(p.name)}</h2><div class="meta">${esc(p.role||'')}${j?' · <span class="tag late">PRESO</span>':''} · ${pos}º na semana</div></div></div>
+  <div class="stt">
+    <div><span>Carteira</span><b class="cashv">${money(cash(pid))}</b></div>
+    <div><span>Ganho hoje</span><b>${money(ganhoHoje)}</b></div>
+    <div><span>Ganho na semana</span><b>${money(ganhoSemana(pid))}</b></div>
+    <div><span>Experiência</span><b>Nível ${l}</b><small>${xp} XP · ${nextAt(l)-xp} p/ subir</small></div>
+  </div>
+  <div class="bar2" style="margin:4px 0 14px"><i style="width:${Math.min(100,Math.round((xp-nextAt(l-1))/(nextAt(l)-nextAt(l-1))*100))}%;background:${esc(p.color||'var(--teal)')}"></i></div>
+  ${Object.keys(porDia).length?Object.keys(porDia).sort().reverse().map(k=>`<p class="gsec">${esc(nomeDia(k))} · ${money(porDia[k].reduce((t,m)=>t+pay(m),0))}</p>${porDia[k].map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(T(m))} <span class="rew" style="font-size:13px">+${money(pay(m))}</span></div>`).join('')}`).join(''):'<p class="note">Nenhuma missão cumprida nesta semana ainda.</p>'}
+  ${gastos.length?`<p class="gsec">Loja e multas da semana</p>${gastos.map(r=>`<div class="li">${dmy(r.at)} · ${r.multa?'Multa':'Resgatou'}: ${esc(r.title.replace(/^Multa:?\s*/,''))} <span style="color:var(--pink);font-weight:700">−${money(r.cost)}</span></div>`).join('')}`:''}
+  <div class="row" style="margin-top:16px"><button class="btn ghost" data-close style="width:100%">Fechar</button></div></div>`);
+}
 function renderRank(){
   const k=rankMode==='cash'?'c':rankMode==='xp'?'xp':'w';
   $('#rMode').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.rm===rankMode));
@@ -509,7 +541,7 @@ function renderRank(){
    const ant=S.players.map(p=>({p,w:ganhoSemana(p.id,1)})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w)[0];
    $('#rInfo').innerHTML=rankMode==='semana'?`<div class="meta">Semana de ${dmy(ini)} a ${dmy(fim)} · zera no domingo${dias>1?' (faltam '+dias+' dias)':' (hoje é o último dia)'}. A carteira de cada um não zera.${ant?` <br>Campeão da semana passada: <b style="color:var(--gold)">${esc(ant.p.name.split(' ')[0])}</b> com ${money(ant.w)}.`:''}</div>`:rankMode==='cash'?'<div class="meta">Saldo de cada um para gastar na Loja (não zera).</div>':'<div class="meta">Tudo o que cada um já ganhou desde o começo.</div>'}
   const max=Math.max(1,...rows.map(r=>r[k]));
-  $('#rList').innerHTML=rows.length?rows.map((r,i)=>`<div class="rk"><span class="pos">${i+1}</span>${av(r.p)}
+  $('#rList').innerHTML=rows.length?rows.map((r,i)=>`<div class="rk" role="button" tabindex="0" data-perfil="${esc(r.p.id)}"><span class="pos">${i+1}</span>${av(r.p)}
     <div><b>${esc(r.p.name)}</b> <span class="meta">${presoDe(r.p.id)?'<span class="tag late">PRESO</span>':''}Nível ${level(r.xp)}</span><div class="bar2"><i style="width:${Math.max(0,Math.round(r[k]/max*100))}%;background:${esc(r.p.color)}"></i></div></div>
     <div class="rew">${money(r[k==='w'?'w':k==='xp'?'xp':'c'])}<div class="meta" style="font-family:Rubik">${k==='c'?'carteira':k==='xp'?'total ganho':'carteira '+money(r.c)}</div></div></div>`).join(''):'<div class="empty">Sem jogadores ainda.</div>';
   const ev=[...S.missions.filter(m=>m.status==='feita'&&canSee(m)).map(m=>({t:m.doneAt,s:`<b>${esc(m.boss?names(bossWho(m.id)):m.team?names(m.members):(P(m.doneBy)||{}).name||'—')}</b> ${m.boss?'derrotou o chefão':'completou'} “${esc(m.title)}” <span class="rew" style="font-size:13px">+${money(pay(m))}${m.team||m.boss?' cada':''}</span>`})),
@@ -623,6 +655,7 @@ function open(html){$('#pane').innerHTML=html;$('#sheet').classList.add('open');
 function close(){$('#sheet').classList.remove('open')}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-perfil]');if(t){e.stopPropagation();e.preventDefault();verPerfil(t.dataset.perfil)}},true);
 
 function pickPlayer(){
   if(!S.players.length)return setupPlayers();
