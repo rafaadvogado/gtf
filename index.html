@@ -331,7 +331,7 @@ function render(){
     $('#meStars').innerHTML=starStr(weekStars(p.id));
     $('#meLvl').textContent='Nível '+l+' · '+(nextAt(l)-xp)+' XP p/ subir';
   }else{$('#meCash').textContent='$0';$('#meStars').innerHTML=starStr(0);$('#meLvl').textContent=''}
-  renderMissions();renderGrocery();renderRank();renderShop();decifrarTodas();
+  renderMissions();renderGrocery();renderRank();renderShop();decifrarTodas();setTimeout(checarNovas,400);
 }
 function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
   if(m.due<t)return '<span class="tag late">Atrasada · paga metade</span>';
@@ -376,7 +376,7 @@ function renderMissions(){
     if(rec)info=`<b class="recusa">Recusada por ${esc(((P(m.refusedBy)||{}).name||'—').split(' ')[0])}</b>${m.motivo?': “'+esc(m.motivo)+'”':''}. Edite para mandar de novo ou apague.`;
     else if(isDone)info=m.boss?'Chefão vencido por '+esc(names(bossWho(m.id))):m.team?'Equipe: '+esc(names(m.members)):'Feita por '+esc((P(m.doneBy)||{}).name||'—');
     else if(m.team)info=`Equipe: ${esc(names(m.members))} · ${ps.length}/${(m.members||[]).length} partes${mine?' · sua parte ok':''}`;
-    else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'')+(paraMim?' · enviada por '+esc(((P(m.by)||{}).name||'').split(' ')[0]):'');
+    else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'')+(paraMim?' · enviada por '+esc(((P(m.by)||{}).name||'').split(' ')[0]):'')+(m.accepted&&m.by===me&&m.who!==me?' · aceita ✓':'');
     return `<div class="card ${isDone||doneToday?'done':''} ${rec?'refused':''}">${btn}
       <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
       ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:paraMim?`<button class="mini" data-recusar="${esc(m.id)}">Recusar</button>`:!isDone?`<button class="x" data-edit="${esc(m.id)}">${rec?'editar e mandar de novo':'editar'}</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
@@ -536,7 +536,24 @@ function telaRecusa(id){
   $('#rcForm').onsubmit=e=>{e.preventDefault();const cur=S.missions.find(x=>x.id===id);if(!cur||cur.status!=='ativa'){close();return}
     put('missions',id,{...strip(cur),status:'recusada',refusedBy:me,refusedAt:Date.now(),motivo:$('#rcMot').value.trim()||null});close();toast('Missão recusada')};
 }
-const reat=m=>{const r=strip(m);if(r.status==='recusada'){r.status='ativa';delete r.refusedBy;delete r.refusedAt;delete r.motivo}return r};
+const reat=m=>{const r=strip(m);if(r.status==='recusada'){r.status='ativa';delete r.refusedBy;delete r.refusedAt;delete r.motivo;r.sentAt=Date.now();delete r.accepted}return r};
+/* ---------- aviso de missão nova enviada por outra pessoa ---------- */
+const chaveVista=m=>m.id+':'+(m.sentAt||m.createdAt||'');
+const paraMimNova=m=>m.status==='ativa'&&!m.log&&!m.boss&&m.by&&m.by!==me&&!m.accepted&&(m.team?(m.members||[]).includes(me):m.who===me)&&canSee(m);
+function vistas(){try{return JSON.parse(localStorage.getItem('gtf_visto_'+me)||'null')}catch(e){return null}}
+function marcarVistas(ks){const v=vistas()||[];try{localStorage.setItem('gtf_visto_'+me,JSON.stringify([...new Set([...v,...ks])].slice(-400)))}catch(e){}}
+function checarNovas(){
+  if(!me||!P(me)||!loaded.missions||!splDone||$('#sheet').classList.contains('open'))return;
+  const L=S.missions.filter(paraMimNova);
+  const v=vistas();if(!v){marcarVistas(L.map(chaveVista));return}   // primeiro uso neste aparelho: não avisa o que já existia
+  const novas=L.filter(m=>!v.includes(chaveVista(m)));if(!novas.length)return;
+  open(`<h2 class="bung" style="color:var(--sun);text-shadow:2px 2px 0 var(--pink)">${novas.length>1?novas.length+' missões novas!':'Missão nova!'}</h2>
+  <div class="list">${novas.map(m=>`<div class="card" style="grid-template-columns:1fr auto"><div><h3>${esc(T(m))}</h3><div class="meta">De ${esc(((P(m.by)||{}).name||'—').split(' ')[0])}${m.team?' · equipe: '+esc(names(m.members)):''}${m.due?' · prazo '+esc(dm(m.due)):''}${m.repeat?' · diária':''}</div>
+   <div class="row" style="margin-top:8px"><button class="btn alt" style="padding:8px 16px;min-height:42px" data-aceitar="${esc(m.id)}">Aceitar</button>${m.team?'':`<button class="mini" style="margin:0" data-recusar="${esc(m.id)}">Recusar</button>`}</div></div>
+   <div class="rew">+${money(m.reward)}<div class="stars">${starStr(m.stars||1)}</div></div></div>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="depois" style="width:100%">Decidir depois</button></div>`);
+  $('#depois').onclick=()=>{marcarVistas(novas.map(chaveVista));close()};
+}
 function bossForm(b){
   b=b||{title:'',target:10,reward:150,due:nextSunday()};
   open(`<h2>${b.id?'Editar chefão':'Chefão da semana'}</h2><form id="bForm">
@@ -565,7 +582,8 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
-  else if(d.recusar)telaRecusa(d.recusar);
+  else if(d.recusar){const m=S.missions.find(x=>x.id===d.recusar);if(m)marcarVistas([chaveVista(m)]);telaRecusa(d.recusar)}
+  else if(d.aceitar){const m=S.missions.find(x=>x.id===d.aceitar);if(!m)return;marcarVistas([chaveVista(m)]);put('missions',m.id,{...strip(m),accepted:true,acceptedBy:me,acceptedAt:Date.now()});b.closest('.card').remove();toast('Missão aceita! Boa sorte');if(!$('#pane [data-aceitar]'))close()}
   else if(d.cofre)telaCofre();
   else if(d.part)doPart(d.part);
   else if(d.hit)hitBoss(d.hit);
@@ -805,7 +823,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 
 /* ---------- abertura ---------- */
 const spl=$('#splash'),t0=Date.now();let splDone=false;
-function hideSplash(){if(splDone)return;splDone=true;spl.classList.add('out');setTimeout(()=>spl.remove(),600);if(loaded.players)setTimeout(marcarCarregado,700)}
+function hideSplash(){if(splDone)return;splDone=true;spl.classList.add('out');setTimeout(()=>spl.remove(),600);if(loaded.players)setTimeout(marcarCarregado,700);setTimeout(checarNovas,900)}
 spl.onclick=hideSplash;
 (function waitSplash(){if(Date.now()-t0>=1800&&(loaded.missions||Date.now()-t0>6000))hideSplash();else if(!splDone)setTimeout(waitSplash,200)})();
 
