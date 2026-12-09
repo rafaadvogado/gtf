@@ -192,7 +192,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 .feed ul{padding:0;margin:0}
 </style>
 <section id="tab-ranking" hidden>
-<div class="bar"><h2>Ranking</h2><button class="btn alt" id="invite" style="padding:8px 14px;min-height:44px">+ Convidar</button></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="cash">Mais rico</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
+<div class="bar"><h2>Ranking</h2><button class="btn" id="shareRk" style="padding:8px 14px;min-height:44px">Compartilhar</button><button class="btn alt" id="invite" style="padding:8px 14px;min-height:44px">+ Convidar</button></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="cash">Mais rico</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
 <div class="famPic" data-fotobox hidden><img data-foto alt="A família Souza"><b>Família Souza</b></div>
 <div class="rank" id="rList"></div>
 <div class="feed"><h2 class="bung" style="font-size:18px;margin:0 0 6px">Últimas façanhas</h2><ul id="feed"></ul></div>
@@ -445,6 +445,60 @@ function renderGrocery(){
     <span>${esc(g.name)}</span><button class="x" data-gdel="${esc(g.id)}">tirar</button></div>`).join('')).join('');
   const n=S.grocery.filter(g=>g.got).length;
   $('#gDone').innerHTML=n?`<button class="btn" id="finish" style="width:100%">Fechar compra: ${n} ${n>1?'itens':'item'} · +${money(10+n*3)}</button><p class="note">Remove os itens marcados e paga a missão de mercado para quem foi às compras.</p>`:'';
+}
+/* ---------- imagem do Ranking para compartilhar ---------- */
+function carregarImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function palmeira(c,x,y,s,flip){c.save();c.translate(x,y);c.scale(flip?-s:s,s);c.fillStyle='#1a0730';c.strokeStyle='#1a0730';c.lineWidth=9;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(10,-120,0,-240,30,-360);c.stroke();
+  c.translate(30,-360);[[-170,30],[170,20],[-130,-80],[130,-90],[20,-130]].forEach(([dx,dy])=>{c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(dx*.5,dy-50,dx,dy+20);c.quadraticCurveTo(dx*.5,dy-20,0,8);c.fill()});c.restore()}
+function rosto(c,img,box,x,y,w,h){if(!img||!box)return false;const [bx,by,bw,bh]=box;c.drawImage(img,bx*img.width,by*img.height,bw*img.width,bh*img.height,x,y,w,h);return true}
+async function gerarCartao(){
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  try{await Promise.all(['110px Bungee','40px Bungee','500 30px Rubik','700 30px Rubik'].map(f=>document.fonts.load(f)))}catch(e){}
+  let foto=null;try{const u=localStorage.getItem('gtf_foto');if(u)foto=await carregarImg(u)}catch(e){}
+  const rost=(S.settings.find(x=>x.id==='rostos')||{}).boxes||{};
+  const rows=S.players.map(p=>({p,c:cash(p.id),xp:earned(p.id)})).sort((a,b)=>b.c-a.c||b.xp-a.xp);
+  // céu
+  let g=c.createLinearGradient(0,0,0,700);g.addColorStop(0,'#2b0f55');g.addColorStop(.55,'#7a1f7a');g.addColorStop(.85,'#ff5f6d');g.addColorStop(1,'#ffb347');c.fillStyle=g;c.fillRect(0,0,W,700);
+  // sol listrado
+  c.save();c.beginPath();c.arc(W/2,610,250,0,Math.PI*2);c.clip();g=c.createLinearGradient(0,360,0,860);g.addColorStop(0,'#ffe066');g.addColorStop(.6,'#ff7b54');g.addColorStop(1,'#ff3d8b');c.fillStyle=g;c.fillRect(0,360,W,500);
+  c.fillStyle='#7a1f7a';[[560,10],[600,14],[640,18],[680,24]].forEach(([y,h])=>c.fillRect(0,y,W,h));c.restore();
+  // chão
+  c.fillStyle='#160a2b';c.fillRect(0,700,W,H-700);c.strokeStyle='rgba(255,61,139,.55)';c.lineWidth=3;[712,730,756].forEach(y=>{c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()});
+  palmeira(c,40,720,1.1,false);palmeira(c,1050,720,1.2,true);palmeira(c,960,720,.8,true);
+  // título
+  c.textAlign='center';c.font='110px Bungee, Impact, sans-serif';c.fillStyle='#ff3d8b';c.fillText('SOUZA CITY',W/2+7,150);c.fillStyle='#fff';c.fillText('SOUZA CITY',W/2,143);
+  c.font='700 30px Rubik, sans-serif';c.fillStyle='#ffe6f2';c.fillText('GTF · GRANDE TAREFA FAMILIAR',W/2,196);
+  // líder
+  const L=rows[0];
+  if(L){c.save();c.translate(80,250);c.rotate(-0.06);c.fillStyle='#000';c.fillRect(-10,-10,420,460);c.fillStyle='#fff';c.fillRect(0,0,400,440);
+    c.save();c.beginPath();c.rect(14,14,372,372);c.clip();c.filter='saturate(1.35) contrast(1.12)';
+    if(!rosto(c,foto,rost[L.p.id],14,14,372,372)){c.filter='none';c.fillStyle=L.p.color||'#ff3d8b';c.fillRect(14,14,372,372);c.fillStyle='#160a2b';c.font='220px Bungee, Impact';c.textAlign='center';c.fillText((L.p.name||'?')[0].toUpperCase(),200,280)}
+    c.restore();c.fillStyle='#160a2b';c.font='34px Bungee, Impact';c.textAlign='center';c.fillText(L.p.name.split(' ')[0].toUpperCase(),200,428);c.restore();
+    c.save();c.translate(360,250);c.rotate(0.08);c.fillStyle='#ffd23f';c.fillRect(0,0,230,70);c.strokeStyle='#000';c.lineWidth=6;c.strokeRect(0,0,230,70);c.fillStyle='#160a2b';c.font='40px Bungee, Impact';c.textAlign='center';c.fillText('1º LUGAR',115,50);c.restore();
+    c.textAlign='left';c.fillStyle='#fff';c.font='700 34px Rubik, sans-serif';c.fillText('LÍDER DA FAMÍLIA',560,400);
+    c.font='64px Bungee, Impact';c.fillStyle='#fff';const nm=L.p.name.split(' ');c.fillText(nm[0].toUpperCase(),560,470);if(nm.length>1){c.font='34px Bungee, Impact';c.fillText(nm.slice(1).join(' ').toUpperCase().slice(0,20),560,515)}
+    c.font='92px Bungee, Impact';c.lineWidth=8;c.strokeStyle='#0b3d1f';c.strokeText(money(L.c),560,620);c.fillStyle='#7dffa8';c.fillText(money(L.c),560,620)}
+  // lista
+  const top=790,rh=Math.min(108,(H-120-top)/Math.max(1,rows.length));
+  rows.slice(0,6).forEach((r,i)=>{const y=top+i*rh;rrect(c,60,y,W-120,rh-14,22);c.fillStyle=i?'rgba(36,18,64,.92)':'rgba(255,61,139,.22)';c.fill();c.strokeStyle=i?'#3a2160':'#ff3d8b';c.lineWidth=3;c.stroke();
+    const cy=y+(rh-14)/2;c.textAlign='center';c.font='44px Bungee, Impact';c.fillStyle=i?'#c4b0e2':'#ffd23f';c.fillText(String(i+1),115,cy+16);
+    const ar=(rh-34)/2;c.save();c.beginPath();c.arc(205,cy,ar,0,Math.PI*2);c.clip();if(!rosto(c,foto,rost[r.p.id],205-ar,cy-ar,ar*2,ar*2)){c.fillStyle=r.p.color||'#888';c.fillRect(205-ar,cy-ar,ar*2,ar*2);c.fillStyle='#160a2b';c.font=Math.round(ar)+'px Bungee, Impact';c.fillText((r.p.name||'?')[0].toUpperCase(),205,cy+ar*.35)}c.restore();
+    c.beginPath();c.arc(205,cy,ar,0,Math.PI*2);c.strokeStyle=r.p.color||'#fff';c.lineWidth=5;c.stroke();
+    c.textAlign='left';c.fillStyle='#fff';c.font='700 38px Rubik, sans-serif';c.fillText((n=>n.length>1?n[0]+' '+n[n.length-1]:n[0])(r.p.name.split(' ')),205+ar+26,cy+2);c.font='500 26px Rubik, sans-serif';c.fillStyle='#c4b0e2';c.fillText('Nível '+level(r.xp),205+ar+26,cy+34);
+    c.textAlign='right';c.font='52px Bungee, Impact';c.fillStyle='#7dffa8';c.fillText(money(r.c),W-90,cy+18)});
+  // rodapé
+  c.textAlign='center';c.font='700 28px Rubik, sans-serif';c.fillStyle='#ffe6f2';c.fillText('Missões em família. Prêmios de verdade.',W/2,H-62);
+  c.font='500 24px Rubik, sans-serif';c.fillStyle='#c4b0e2';c.fillText('Ranking de '+new Date().toLocaleDateString('pt-BR')+' · Souza City',W/2,H-28);
+  return cv;
+}
+async function compartilharRanking(){
+  toast('Gerando a imagem…');
+  const cv=await gerarCartao();const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+  const file=new File([blob],'souza-city-ranking.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Ranking Souza City'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const url=URL.createObjectURL(blob);
+  open(`<h2>Ranking pronto</h2><img src="${url}" alt="Imagem do ranking" style="width:100%;border-radius:16px"><p class="note">Toque e segure na imagem para salvar ou compartilhar.</p><div class="row" style="margin-top:10px"><a class="btn alt" href="${url}" download="souza-city-ranking.png" style="flex:1;text-align:center;text-decoration:none">Baixar imagem</a><button class="btn ghost" data-close>Fechar</button></div>`);
 }
 function renderRank(){
   const k=rankMode==='cash'?'c':'xp';
@@ -699,6 +753,7 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(b.id==='shareRk')compartilharRanking();
   else if(b.id==='ferBtn'){if(!adulto())return;const on=!feriasOn();put('settings','ferias',{on,desde:Date.now(),por:me});toast(on?'Modo férias ligado: tarefas da escola pausadas':'Modo férias desligado: tarefas da escola de volta')}
   else if(d.desf)telaDesfazer(d.desf);
   else if(d.prender)telaPrender(d.prender);
