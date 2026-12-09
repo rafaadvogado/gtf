@@ -422,6 +422,7 @@ function renderMissions(){
     let btn;
     if(isDone)btn=`<span class="go ok" aria-hidden="true">${tick}</span>`;
     else if(rec)btn=`<span class="go no" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>`;
+    else if(m.auto)btn=`<span class="go ok" aria-label="Automática">${tick}</span>`;
     else if(m.team)btn=`<button class="go ${mine?'ok':''}" data-part="${esc(m.id)}" ${mine||!member?'disabled':''} aria-label="Fiz minha parte: ${esc(T(m))}">${tick}</button>`;
     else btn=`<button class="go ${doneToday?'ok':''}" data-done="${esc(m.id)}" ${doneToday?'disabled':''} aria-label="Concluir ${esc(T(m))}">${tick}</button>`;
     let info;
@@ -430,7 +431,7 @@ function renderMissions(){
     else if(m.team)info=`Equipe: ${esc(names(m.members))} · ${ps.length}/${(m.members||[]).length} partes${mine?' · sua parte ok':''}`;
     else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'')+(paraMim?' · enviada por '+esc(((P(m.by)||{}).name||'').split(' ')[0]):'')+(m.accepted&&m.by===me&&m.who!==me?' · aceita ✓':'');
     return `<div class="card ${isDone||doneToday?'done':''} ${rec?'refused':''}">${btn}
-      <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.obrig?'<span class="tag obg">Obrigatória</span>':''}${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
+      <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.auto?'<span class="tag obg">Automática</span>':''}${m.obrig?'<span class="tag obg">Obrigatória</span>':''}${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
       ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:paraMim?`<button class="mini" data-recusar="${esc(m.id)}">Recusar</button>`:isDone&&podeDesfazer(m)?`<button class="x" data-desf="${esc(m.id)}" style="color:var(--pink)">desfazer (não foi feita)</button>`:m.obrig&&m.by&&m.by!==me&&m.who===me?'':!isDone?`<button class="x" data-edit="${esc(m.id)}">${rec?'editar e mandar de novo':'editar'}</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
       <div class="rew">+${money(isDone?pay(m):m.reward)}${m.team||m.boss?'<div class="meta" style="font-family:Rubik">cada</div>':''}<div class="stars">${starStr(m.stars||1)}</div></div></div>`}).join('');
 }
@@ -951,7 +952,20 @@ spl.onclick=hideSplash;
 
 
 /* ---------- início ---------- */
-function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
+/* missões automáticas: creditadas sozinhas a cada dia (id fixo por dia: dois aparelhos nunca pagam em dobro) */
+function autoCumprir(){
+  const A=S.missions.filter(m=>m.auto&&m.status==='ativa'&&!m.log&&P(m.who));if(!A.length)return;
+  let mud=false;const ag=nowIso();
+  for(const m of A){
+    const ini=m.createdAt?new Date(m.createdAt).setHours(0,0,0,0):0;
+    for(let k=6;k>=0;k--){const d=new Date();d.setHours(0,1,0,0);d.setDate(d.getDate()-k);if(+d<ini)continue;
+      const dia=ymd(d),id='auto-'+m.id+'-'+dia;if(S.missions.some(x=>x.id===id)||meta.excluidos[id])continue;
+      S.missions.push({id,src:m.id,title:m.title,cat:m.cat,reward:m.reward,paid:m.reward,stars:m.stars,who:m.who,status:'feita',doneBy:m.who,doneAt:+d,log:true,auto:true,createdAt:+d,_m:ag});mud=true}
+    if(m.lastDone!==today()){Object.assign(m,{lastDone:today(),_m:ag});mud=true}
+  }
+  if(mud){guardar();render();agendarSync()}
+}
+function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
 (async()=>{
   lerConvite();
   const tinha=carregarLocal();
