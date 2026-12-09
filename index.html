@@ -417,12 +417,20 @@ function renderRank(){
     ...S.redemptions.map(r=>({t:r.at,s:`<b>${esc((P(r.who)||{}).name||'—')}</b> resgatou “${esc(r.title)}” <span style="color:var(--pink)">−${money(r.cost)}</span>`}))].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
   $('#feed').innerHTML=ev.length?ev.map(e=>`<li>${e.s}<div class="meta">${e.t?new Date(e.t).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></li>`).join(''):'<li class="meta">Nada ainda. Bora jogar!</li>';
 }
+function inicioSemana(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return +d}
+const LIM={dia:'1 por dia',semana:'1 por semana'};
+function usoNoPeriodo(r,pid){if(!r.limit)return 0;const desde=r.limit==='dia'?sod():inicioSemana();return S.redemptions.filter(x=>x.reward===r.id&&x.who===pid&&(x.at||0)>=desde).length}
+const adulto=()=>{const p=P(me);return !!p&&/^(pai|mãe|mae)$/i.test(p.role||'')};
+const paraMimR=r=>!r.para||!r.para.length||r.para.includes(me);
 function renderShop(){
-  const c=me?cash(me):0;
-  if(!S.rewards.length){$('#lList').innerHTML='<div class="empty">Nenhum prêmio cadastrado. Combinem juntos, por exemplo: escolher o filme de sexta, 30 min extra de videogame, sobremesa especial.</div>';return}
-  $('#lList').innerHTML=S.rewards.slice().sort((a,b)=>a.cost-b.cost).map(r=>`<div class="card">
-    ${av({name:'$',color:'#ffd23f'})}<div><h3>${esc(r.title)}</h3><button class="x" data-rdel="${esc(r.id)}">apagar</button></div>
-    <div style="text-align:right"><div class="rew">${money(r.cost)}</div><button class="btn alt" style="padding:8px 14px;min-height:40px;margin-top:6px" data-buy="${esc(r.id)}" ${!me||c<r.cost?'disabled':''}>Resgatar</button></div></div>`).join('');
+  const nb=$('[data-new="reward"]');if(nb)nb.hidden=!adulto();
+  const c=me?cash(me):0,L=S.rewards.filter(paraMimR).sort((a,b)=>a.cost-b.cost);
+  if(!L.length){$('#lList').innerHTML='<div class="empty">Nenhum prêmio para você ainda. Combinem juntos e cadastrem com <b>+ Prêmio</b>.</div>';return}
+  $('#lList').innerHTML=L.map(r=>{const usado=me&&usoNoPeriodo(r,me)>0,falta=r.cost-c;
+    return `<div class="card">${av({name:'$',color:'#ffd23f'})}<div><h3>${esc(r.title)}</h3>
+    <div class="meta">${r.limit?`<span class="tag">${LIM[r.limit]}</span>`:''}${r.para&&r.para.length?`<span class="tag">${esc(r.para.map(i=>((P(i)||{}).name||'').split(' ')[0]).join(' e '))}</span>`:''}${usado?(r.limit==='dia'?'já usado hoje':'já usado nesta semana · libera na segunda'):me&&falta>0?'faltam '+money(falta):''}</div>
+    ${adulto()?`<button class="x" data-redit="${esc(r.id)}">editar</button> <button class="x" data-rdel="${esc(r.id)}">apagar</button>`:''}</div>
+    <div style="text-align:right"><div class="rew">${money(r.cost)}</div><button class="btn alt" style="padding:8px 14px;min-height:40px;margin-top:6px" data-buy="${esc(r.id)}" ${!me||falta>0||usado?'disabled':''}>Resgatar</button></div></div>`}).join('');
 }
 
 /* ---------- ações ---------- */
@@ -581,11 +589,16 @@ function bossForm(b){
     close();toast(b.id?'Chefão atualizado':'Chefão lançado!')};
 }
 
-function rewardForm(){
-  open(`<h2>Novo prêmio</h2><form id="rForm"><label for="rT">Recompensa</label><input id="rT" required maxlength="60" placeholder="Ex.: escolher o filme de sexta">
-  <label for="rC">Preço</label><input id="rC" type="number" min="1" inputmode="numeric" value="100">
-  <div class="row" style="margin-top:18px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">Adicionar</button></div></form>`);
-  $('#rForm').onsubmit=e=>{e.preventDefault();const t=$('#rT').value.trim();if(!t)return;put('rewards',uid(),{title:t,cost:Math.max(1,Math.round(+$('#rC').value||1))});close()};
+function rewardForm(r){
+  r=r||{title:'',cost:100,limit:null,para:[]};
+  open(`<h2>${r.id?'Editar prêmio':'Novo prêmio'}</h2><form id="rForm"><label for="rT">Recompensa</label><input id="rT" required maxlength="60" value="${esc(r.title)}" placeholder="Ex.: escolher o filme de sexta">
+  <label for="rC">Preço</label><input id="rC" type="number" min="1" inputmode="numeric" value="${+r.cost||100}">
+  <label for="rL">Limite</label><select id="rL"><option value="">Sem limite</option><option value="dia" ${r.limit==='dia'?'selected':''}>1 por dia</option><option value="semana" ${r.limit==='semana'?'selected':''}>1 por semana</option></select>
+  <label>Para quem? (nenhum marcado = todos)</label><div class="chips" id="rP">${S.players.map(p=>`<button type="button" class="chip ${(r.para||[]).includes(p.id)?'on':''}" data-rp="${esc(p.id)}">${esc(p.name.split(' ')[0])}</button>`).join('')}</div>
+  <div class="row" style="margin-top:18px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">${r.id?'Salvar':'Adicionar'}</button></div></form>`);
+  $('#rP').onclick=e=>{const b=e.target.closest('[data-rp]');if(b)b.classList.toggle('on')};
+  $('#rForm').onsubmit=e=>{e.preventDefault();const t=$('#rT').value.trim();if(!t)return;
+    put('rewards',r.id||uid(),{...(r.id?strip(r):{}),title:t,cost:Math.max(1,Math.round(+$('#rC').value||1)),limit:$('#rL').value||null,para:[...$('#rP').querySelectorAll('.on')].map(b=>b.dataset.rp)});close()};
 }
 
 /* ---------- eventos ---------- */
@@ -609,7 +622,8 @@ document.addEventListener('click',e=>{
   else if(d.new==='reward')rewardForm();
   else if(d.got){const g=S.grocery.find(x=>x.id===d.got);if(g)put('grocery',g.id,{...strip(g),got:!g.got})}
   else if(d.gdel){const g=S.grocery.find(x=>x.id===d.gdel);if(!g)return;del('grocery',g.id);toast('Item removido',()=>put('grocery',g.id,strip(g)))}
-  else if(d.buy){if(!needMe())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost)return;const id=uid();put('redemptions',id,{title:r.title,cost:r.cost,who:me,at:Date.now()});toast('Resgatado: '+r.title,()=>del('redemptions',id))}
+  else if(d.buy){if(!needMe())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost||usoNoPeriodo(r,me))return;const id=uid();put('redemptions',id,{reward:r.id,title:r.title,cost:r.cost,who:me,at:Date.now()});celebrate('Prêmio resgatado',0);$('#winC').textContent=r.title;toast('Resgatado: '+r.title,()=>del('redemptions',id))}
+  else if(d.redit)rewardForm(S.rewards.find(x=>x.id===d.redit));
   else if(d.rdel){const r=S.rewards.find(x=>x.id===d.rdel);if(!r)return;del('rewards',r.id);toast('Prêmio apagado',()=>put('rewards',r.id,strip(r)))}
   else if(d.me){const p=P(d.me);if(!p)return;if(p.id===me)close();else pinForm(p)}
   else if('close' in d)close();
