@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GTF Souza City</title>
+<meta name="author" content="Rafael de Mello Souza">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -210,7 +211,8 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 <p class="note" style="margin-top:-4px">Troque seu dinheiro de missão por recompensas combinadas em família.</p>
 <div class="list" id="lList" style="margin-top:12px"></div>
 </section>
-<p class="note" id="mode" style="text-align:center;margin:24px 0"></p>
+<p class="note" id="mode" style="text-align:center;margin:24px 0 6px"></p>
+<p class="note" style="text-align:center;margin:0 0 24px;font-size:12px">© 2026 Souza City · GTF – Grande Tarefa Familiar<br>App criado por Rafael de Mello Souza. Todos os direitos reservados.</p>
 </main>
 
 <style>
@@ -496,7 +498,7 @@ async function gerarCartao(){
     c.textAlign='right';c.font='52px Bungee, Impact';c.fillStyle='#7dffa8';c.fillText(money(r.c),W-90,cy+18)});
   // rodapé
   c.textAlign='center';c.font='700 28px Rubik, sans-serif';c.fillStyle='#ffe6f2';c.fillText('Missões em família. Prêmios de verdade.',W/2,H-62);
-  c.font='500 24px Rubik, sans-serif';c.fillStyle='#c4b0e2';c.fillText('GTF · Grande Tarefa Familiar · gerado em '+new Date().toLocaleDateString('pt-BR')+' · Souza City',W/2,H-28);
+  c.font='500 24px Rubik, sans-serif';c.fillStyle='#c4b0e2';c.fillText('© 2026 Souza City · App criado por Rafael de Mello Souza · '+new Date().toLocaleDateString('pt-BR'),W/2,H-28);
   return cv;
 }
 async function compartilharRanking(){
