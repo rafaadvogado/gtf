@@ -275,6 +275,9 @@ try{me=localStorage.getItem('gtf_me')}catch(e){}
 /* ---------- armazenamento local (este aparelho) ---------- */
 const COLS=['players','missions','grocery','rewards','redemptions','parts','hits','settings'];
 const feriasOn=()=>{const f=S.settings.find(x=>x.id==='ferias');return !!(f&&f.on)};
+const DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const foraDoDia=m=>Array.isArray(m.dias)&&m.dias.length>0&&!m.dias.includes(new Date().getDay());
+const diasTxt=m=>(m.dias||[]).slice().sort().map(d=>DSEM[d]).join(', ');
 const vale=m=>!(m.escola&&feriasOn())&&!(m.ferias&&!feriasOn());
 const KEY='gtf_v1';
 let meta={excluidos:{},config:{pacotesAplicados:[]}};
@@ -375,12 +378,12 @@ function renderFerias(){
 function renderObrig(){
   renderFerias();
   const el=$('#obrig');if(!el)return;
-  const L=S.missions.filter(m=>m.obrig&&m.status==='ativa'&&!m.log&&m.who===me&&canSee(m)&&vale(m));
+  const L=S.missions.filter(m=>m.obrig&&m.status==='ativa'&&!m.log&&m.who===me&&canSee(m)&&vale(m)&&!foraDoDia(m));
   let pais='';
   if(adulto()){
     const hoje=sod();
     pais=S.players.filter(p=>!/^(pai|mãe|mae)$/i.test(p.role||'')).map(p=>{
-      const O=S.missions.filter(m=>m.obrig&&m.status==='ativa'&&!m.log&&m.who===p.id&&vale(m)),A=S.missions.filter(m=>!m.log&&!m.boss&&m.status==='ativa'&&!m.obrig&&m.who===p.id&&vale(m));
+      const O=S.missions.filter(m=>m.obrig&&m.status==='ativa'&&!m.log&&m.who===p.id&&vale(m)&&!foraDoDia(m)),A=S.missions.filter(m=>!m.log&&!m.boss&&m.status==='ativa'&&!m.obrig&&m.who===p.id&&vale(m));
       const feitas=S.missions.filter(m=>m.status==='feita'&&!m.private&&m.doneBy===p.id&&(m.doneAt||0)>=hoje);
       if(!O.length&&!A.length&&!feitas.length)return '';
       const fo=O.filter(fullToday),ganho=feitas.reduce((a,m)=>a+pay(m),0),ok=O.length&&fo.length===O.length;
@@ -433,12 +436,12 @@ function renderMissions(){
     else if(rec)btn=`<span class="go no" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>`;
     else if(m.auto)btn=`<span class="go ok" aria-label="Automática">${tick}</span>`;
     else if(m.team)btn=`<button class="go ${mine?'ok':''}" data-part="${esc(m.id)}" ${mine||!member?'disabled':''} aria-label="Fiz minha parte: ${esc(T(m))}">${tick}</button>`;
-    else btn=`<button class="go ${doneToday?'ok':''}" data-done="${esc(m.id)}" ${doneToday?'disabled':''} aria-label="Concluir ${esc(T(m))}">${tick}</button>`;
+    else btn=`<button class="go ${doneToday?'ok':''}" data-done="${esc(m.id)}" ${doneToday||foraDoDia(m)?'disabled':''} aria-label="Concluir ${esc(T(m))}">${tick}</button>`;
     let info;
     if(rec)info=`<b class="recusa">Recusada por ${esc(((P(m.refusedBy)||{}).name||'—').split(' ')[0])}</b>${m.motivo?': “'+esc(m.motivo)+'”':''}. Edite para mandar de novo ou apague.`;
     else if(isDone)info=m.boss?'Chefão vencido por '+esc(names(bossWho(m.id))):m.team?'Equipe: '+esc(names(m.members)):'Feita por '+esc((P(m.doneBy)||{}).name||'—');
     else if(m.team)info=`Equipe: ${esc(names(m.members))} · ${ps.length}/${(m.members||[]).length} partes${mine?' · sua parte ok':''}`;
-    else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'')+(paraMim?' · enviada por '+esc(((P(m.by)||{}).name||'').split(' ')[0]):'')+(m.accepted&&m.by===me&&m.who!==me?' · aceita ✓':'');
+    else info='Para: '+esc(m.who==='todos'?'Qualquer um':(P(m.who)||{}).name||'—')+(pd>1?` · ${ct}/${pd} hoje`:doneToday?' · feita hoje':'')+(m.dias&&m.dias.length?(foraDoDia(m)?' · <b style="color:var(--sun)">só '+esc(diasTxt(m))+'</b>':' · dia de '+esc(DSEM[new Date().getDay()])):'')+(paraMim?' · enviada por '+esc(((P(m.by)||{}).name||'').split(' ')[0]):'')+(m.accepted&&m.by===me&&m.who!==me?' · aceita ✓':'');
     return `<div class="card ${isDone||doneToday?'done':''} ${rec?'refused':''}">${btn}
       <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.auto?'<span class="tag obg">Automática</span>':''}${m.obrig?'<span class="tag obg">Obrigatória</span>':''}${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
       ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:paraMim?`<button class="mini" data-recusar="${esc(m.id)}">Recusar</button>`:isDone&&podeDesfazer(m)?`<button class="x" data-desf="${esc(m.id)}" style="color:var(--pink)">desfazer (não foi feita)</button>`:m.obrig&&m.by&&m.by!==me&&m.who===me?'':!isDone?`<button class="x" data-edit="${esc(m.id)}">${rec?'editar e mandar de novo':'editar'}</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
@@ -629,6 +632,7 @@ function desfazer(id){
 function complete(id){
   if(!needMe()||bloqueado())return;
   const m=S.missions.find(x=>x.id===id);if(!m||fullToday(m))return;
+  if(foraDoDia(m)){toast('Essa missão só vale em: '+diasTxt(m));return}
   const now=Date.now(),amt=latePay(m);
   if(m.repeat){
     put('missions',uid(),{...(m.private?{private:true,viewers:m.viewers,enc:m.enc}:{}),src:m.id,title:m.title,cat:m.cat,reward:m.reward,paid:amt,stars:m.stars,who:m.who,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});
@@ -707,6 +711,7 @@ function missionForm(m){
   <div id="fPv" ${m.private?'':'hidden'}><p class="note" style="margin:0 0 6px">Quem pode ver (você sempre vê):</p><div class="chips" id="fV">${S.players.filter(p=>p.id!==me).map(p=>`<button type="button" class="chip ${(m.viewers||[]).includes(p.id)?'on':''}" data-vw="${esc(p.id)}">${esc(p.name.split(' ')[0])}</button>`).join('')}</div><p class="note">O texto fica cifrado com a senha do cofre. Nem quem mexe nos arquivos do Dropbox consegue ler.</p></div>
   <label class="row" style="font-weight:500;gap:10px" id="repL" ${m.team?'hidden':''}><input type="checkbox" id="fRep" ${m.repeat?'checked':''} style="width:24px;min-height:24px"> Repetir todo dia, até <input id="fPD" type="number" min="1" max="12" inputmode="numeric" value="${+m.perDay||1}" style="width:64px;min-height:40px;padding:6px" aria-label="Vezes por dia"> vez(es)</label>
   <label class="row" style="font-weight:500;gap:10px"><input type="checkbox" id="fObg" ${m.obrig?'checked':''} style="width:24px;min-height:24px"> Obrigatória (entra na lista do dia de quem recebe)</label>
+  <label>Dias da semana (nenhum marcado = todos os dias)</label><div class="chips" id="fDs">${DSEM.map((d,i)=>`<button type="button" class="chip ${(m.dias||[]).includes(i)?'on':''}" data-ds="${i}">${d}</button>`).join('')}</div>
   <label for="fQd">Quando vale</label><select id="fQd"><option value="">Sempre</option><option value="escola" ${m.escola?'selected':''}>Só no período de aulas</option><option value="ferias" ${m.ferias?'selected':''}>Só nas férias</option></select>
   <p class="note" id="mErr" role="alert"></p>
   <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" style="flex:1">${m.id?'Salvar':'Criar missão'}</button></div></form>`);
@@ -716,6 +721,7 @@ function missionForm(m){
   $('#fM').onclick=e=>{const b=e.target.closest('[data-m]');if(b)b.classList.toggle('on')};
   $('#fTeam').onchange=()=>{const on=$('#fTeam').checked;$('#fM').hidden=!on;$('#fW').disabled=on;$('#repL').hidden=on;if(on){$('#fPriv').checked=false;$('#fPv').hidden=true}};
   $('#fPriv').onchange=()=>{const on=$('#fPriv').checked;$('#fPv').hidden=!on;if(on){$('#fTeam').checked=false;$('#fTeam').onchange()}};
+  $('#fDs').onclick=e=>{const b=e.target.closest('[data-ds]');if(b)b.classList.toggle('on')};
   $('#fV').onclick=e=>{const b=e.target.closest('[data-vw]');if(b)b.classList.toggle('on')};
   $('#pane').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>$('#fR').value=b.dataset.r);
   $('#pane').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>$('#fD').value=b.dataset.dd==='sun'?nextSunday():addDays(+b.dataset.dd));
@@ -732,7 +738,7 @@ function missionForm(m){
     const team=$('#fTeam').checked,members=[...$('#fM').querySelectorAll('.on')].map(b=>b.dataset.m);
     if(team&&members.length<2){$('#mErr').textContent='Escolha pelo menos 2 pessoas para a equipe.';return}
     const id=m.id||uid();
-    put('missions',id,{...(m.id?reat(m):{status:'ativa',createdAt:Date.now(),by:me||null}),private:false,viewers:[],enc:null,title,cat,who:team?'equipe':$('#fW').value,team,members:team?members:[],due:$('#fD').value||null,reward:Math.max(0,Math.round(+$('#fR').value||0)),stars,repeat:!team&&($('#fRep').checked||$('#fObg').checked),obrig:!team&&$('#fObg').checked,escola:$('#fQd').value==='escola',ferias:$('#fQd').value==='ferias',perDay:Math.min(12,Math.max(1,Math.round(+$('#fPD').value||1)))});
+    put('missions',id,{...(m.id?reat(m):{status:'ativa',createdAt:Date.now(),by:me||null}),private:false,viewers:[],enc:null,title,cat,who:team?'equipe':$('#fW').value,team,members:team?members:[],due:$('#fD').value||null,reward:Math.max(0,Math.round(+$('#fR').value||0)),stars,repeat:!team&&($('#fRep').checked||$('#fObg').checked),obrig:!team&&$('#fObg').checked,dias:[...$('#fDs').querySelectorAll('.on')].map(b=>+b.dataset.ds),escola:$('#fQd').value==='escola',ferias:$('#fQd').value==='ferias',perDay:Math.min(12,Math.max(1,Math.round(+$('#fPD').value||1)))});
     close();toast(m.id?'Missão atualizada':'Missão criada')};
 }
 function telaRecusa(id){
