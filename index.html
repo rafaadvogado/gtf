@@ -78,6 +78,7 @@ body.preso nav{z-index:4}
 .pane{max-height:min(92vh,calc(100dvh - 24px))}
 .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:46vh;overflow:auto}.it{display:grid;gap:4px;justify-items:center;padding:8px;border-radius:14px;border:2px solid var(--line);background:#100621;font-size:12px;text-align:center}.it.on{border-color:var(--pink)}.it b{font-size:12px;line-height:1.2}.it span{font-family:Bungee;color:var(--cash);font-size:13px}.it span.tem{color:var(--teal);font-family:Rubik;font-weight:700}.it .mini{width:64px;height:64px;border-radius:12px;overflow:hidden;display:block}.it .mini svg{width:100%;height:100%}
 #grTabs .chip{flex:none;padding:6px 12px;min-height:38px}
+.xclose{position:sticky;top:0;float:right;z-index:5;width:44px;height:44px;margin:-6px -4px 0 8px;border-radius:50%;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center}.xclose svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2.6;fill:none;stroke-linecap:round}
 .menu{display:grid;gap:8px;margin-top:6px}.menu .btn{width:100%}
 .it b .natal{display:inline-block;font-family:Rubik;font-size:10px;font-weight:700;color:#fff;background:#c8213a;border-radius:6px;padding:1px 5px;margin-bottom:2px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}
@@ -747,7 +748,7 @@ function verPerfil(pid){
   <div class="bar2" style="margin:4px 0 14px"><i style="width:${Math.min(100,Math.round((xp-nextAt(l-1))/(nextAt(l)-nextAt(l-1))*100))}%;background:${esc(p.color||'var(--teal)')}"></i></div>
   ${Object.keys(porDia).length?Object.keys(porDia).sort().reverse().map(k=>`<p class="gsec">${esc(nomeDia(k))} · ${money(porDia[k].reduce((t,m)=>t+pay(m),0))}</p>${porDia[k].map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(T(m))} <span class="rew" style="font-size:13px">+${money(pay(m))}</span></div>`).join('')}`).join(''):'<p class="note">Nenhuma missão cumprida nesta semana ainda.</p>'}
   ${gastos.length?`<p class="gsec">Loja e multas da semana</p>${gastos.map(r=>`<div class="li">${dmy(r.at)} · ${r.multa?'Multa':'Resgatou'}: ${esc(r.title.replace(/^Multa:?\s*/,''))} <span style="color:var(--pink);font-weight:700">−${money(r.cost)}</span></div>`).join('')}`:''}
-  <div class="row" style="margin-top:16px"><button class="btn ghost" data-close style="width:100%">Fechar</button></div></div>`);
+  <div class="grFoot"><button class="btn ghost" data-close style="width:100%">Fechar</button></div></div>`);
 }
 function renderRank(){
   const k=rankMode==='cash'?'c':rankMode==='xp'?'xp':rankMode==='gasto'?'g':'w';
@@ -870,7 +871,7 @@ function hitBoss(id){
 }
 
 /* ---------- folhas (diálogos) ---------- */
-function open(html){$('#pane').onclick=null;$('#pane').onchange=null;$('#pane').innerHTML=html;$('#sheet').classList.add('open');const f=$('#pane input');if(f)setTimeout(()=>f.focus(),50)}
+function open(html){$('#pane').onclick=null;$('#pane').onchange=null;$('#pane').innerHTML='<button type="button" class="xclose" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+html;$('#pane').scrollTop=0;$('#sheet').classList.add('open');const f=$('#pane input');if(f)setTimeout(()=>f.focus(),50)}
 function close(){$('#sheet').classList.remove('open')}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
