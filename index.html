@@ -76,6 +76,7 @@ body.preso nav{z-index:4}
 @media(max-width:420px){.grw{flex-direction:column;align-items:center}.grw>div:last-child{width:100%}.grp{width:150px;position:static}}
 .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:46vh;overflow:auto}.it{display:grid;gap:4px;justify-items:center;padding:8px;border-radius:14px;border:2px solid var(--line);background:#100621;font-size:12px;text-align:center}.it.on{border-color:var(--pink)}.it b{font-size:12px;line-height:1.2}.it span{font-family:Bungee;color:var(--cash);font-size:13px}.it span.tem{color:var(--teal);font-family:Rubik;font-weight:700}.it .mini{width:64px;height:64px;border-radius:12px;overflow:hidden;display:block}.it .mini svg{width:100%;height:100%}
 #grTabs .chip{flex:none;padding:6px 12px;min-height:38px}
+.menu{display:grid;gap:8px;margin-top:6px}.menu .btn{width:100%}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -86,7 +87,7 @@ body.preso nav{z-index:4}
 <body>
 <style>
 .hero{position:relative;height:clamp(190px,34vh,260px);overflow:hidden;background:linear-gradient(#2b0f55,#7a1f7a 55%,#ff5f6d 80%,#ffb347)}
-.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;inset:0;padding-top:max(14px,env(safe-area-inset-top))!important;max-width:720px;margin:0 auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .me{display:flex;align-items:center;gap:10px;background:rgba(22,10,43,.72);border:2px solid rgba(255,255,255,.18);border-radius:40px;padding:5px 14px 5px 5px;min-height:48px;backdrop-filter:blur(6px)}
 .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:Bungee;font-size:16px;color:#160a2b;flex:none}
@@ -128,7 +129,7 @@ body.preso nav{z-index:4}
 <use href="#palm" transform="translate(18 196) scale(1.15)"/><use href="#palm" transform="translate(372 198) scale(-1.25 1.25)"/><use href="#palm" transform="translate(352 196) scale(-.8 .8)"/>
 </svg>
 <div class="hud">
-<button class="me" id="meBtn" aria-label="Trocar jogador"><span class="av" id="meAv">?</span><span><b id="meName">Escolha</b><small>trocar jogador</small></span></button>
+<button class="me" id="meBtn" aria-label="Meu perfil e avatar"><span class="av" id="meAv">?</span><span><b id="meName">Escolha</b><small>meu perfil</small></span></button>
 <div class="stats"><div class="cash" id="meCash">$0</div><div class="stars" id="meStars"></div><div class="lvl" id="meLvl"></div></div>
 </div>
 <div class="title"><h1>Souza City</h1><p id="sub">GTF · Grande Tarefa Familiar</p></div>
@@ -208,6 +209,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 <section id="tab-ranking" hidden>
 <div class="bar"><h2>Ranking</h2><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" id="shareRk">Compartilhar</button><button class="btn alt sm" id="invite">+ Convidar</button></div></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="semana">Da semana</button><button class="chip" data-rm="cash">Carteira</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
 <div class="famPic" data-fotobox hidden><img data-foto alt="A família Souza"><b>Família Souza</b></div>
+<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn ghost sm" id="mnPerfil">Meu perfil</button><button class="btn ghost sm" id="mnAvatar">Meu avatar</button></div>
 <div id="rInfo" style="margin:-4px 0 10px"></div>
 <div class="rank" id="rList"></div>
 <div class="feed"><h2 class="bung" style="font-size:18px;margin:0 0 6px">Últimas façanhas</h2><ul id="feed"></ul></div>
@@ -992,7 +994,12 @@ document.addEventListener('click',e=>{
   else if(d.rdel){const r=S.rewards.find(x=>x.id===d.rdel);if(!r)return;del('rewards',r.id);toast('Prêmio apagado',()=>put('rewards',r.id,strip(r)))}
   else if(d.me){const p=P(d.me);if(!p)return;if(p.id===me)close();else pinForm(p)}
   else if('close' in d)close();
-  else if(b.id==='meBtn')pickPlayer();
+  else if(b.id==='meBtn'){const p=P(me);if(!p)return pickPlayer();
+    open(`<div class="perfil"><div class="ph"><div class="pav">${svgAvatar(p)}</div><div><h2 style="margin:0">${esc(p.name)}</h2><div class="meta">Carteira ${money(cash(me))} · Nível ${level(earned(me))}</div></div></div>
+    <div class="menu"><button class="btn" id="mnPerfil">Meu perfil</button><button class="btn alt" id="mnAvatar">Meu avatar</button><button class="btn ghost" id="mnTroca">Trocar jogador</button><button class="btn ghost" data-close>Fechar</button></div></div>`)}
+  else if(b.id==='mnPerfil')verPerfil(me);
+  else if(b.id==='mnAvatar')guardaRoupa(me);
+  else if(b.id==='mnTroca')pickPlayer();
   else if(b.id==='editFam')setupPlayers();
   else if(b.id==='backPick')pickPlayer();
   else if(b.id==='newPin'){const p=P(me);if(p)pinForm(p,true)}
