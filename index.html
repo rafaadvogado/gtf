@@ -210,7 +210,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 .feed ul{padding:0;margin:0}
 </style>
 <section id="tab-ranking" hidden>
-<div class="bar"><h2>Ranking</h2><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" id="shareRk">Compartilhar</button><button class="btn alt sm" id="invite">+ Convidar</button></div></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="semana">Da semana</button><button class="chip" data-rm="cash">Carteira</button><button class="chip" data-rm="xp">Mais experiente</button></div></div>
+<div class="bar"><h2>Ranking</h2><div class="row" style="gap:6px;margin-left:auto"><button class="btn sm" id="shareRk">Compartilhar</button><button class="btn alt sm" id="invite">+ Convidar</button></div></div><div class="bar" style="margin-top:0"><div class="chips" id="rMode"><button class="chip on" data-rm="semana">Da semana</button><button class="chip" data-rm="cash">Carteira</button><button class="chip" data-rm="xp">Mais experiente</button><button class="chip" data-rm="gasto">Mais gastou</button></div></div>
 <div class="famPic" data-fotobox hidden><img data-foto alt="A família Souza"><b>Família Souza</b></div>
 <div class="row" style="gap:6px;margin:0 0 10px"><button class="btn ghost sm" id="mnPerfil">Meu perfil</button><button class="btn ghost sm" id="mnAvatar">Meu avatar</button></div>
 <div id="rInfo" style="margin:-4px 0 10px"></div>
@@ -675,6 +675,8 @@ async function gerarCartao(){
   try{await Promise.all(['110px Bungee','40px Bungee','500 30px Rubik','700 30px Rubik'].map(f=>document.fonts.load(f)))}catch(e){}
   let foto=null;try{const u=localStorage.getItem('gtf_foto');if(u)foto=await carregarImg(u)}catch(e){}
   const rost=(S.settings.find(x=>x.id==='rostos')||{}).boxes||{};
+  const svgImg=(p,modo,w,h)=>carregarImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgAvatar(p,modo).replace('<svg ',`<svg width="${w}" height="${h}" `)));
+  const avImg={},avCab={};for(const p of S.players){try{avImg[p.id]=await svgImg(p,'',400,520)}catch(e){}try{avCab[p.id]=await svgImg(p,'cab',200,200)}catch(e){}}
   const rows=S.players.map(p=>({p,c:ganhoSemana(p.id),xp:earned(p.id),cart:cash(p.id)})).sort((a,b)=>b.c-a.c||b.xp-a.xp);const ini=inicioSemana();
   // céu
   let g=c.createLinearGradient(0,0,0,700);g.addColorStop(0,'#2b0f55');g.addColorStop(.55,'#7a1f7a');g.addColorStop(.85,'#ff5f6d');g.addColorStop(1,'#ffb347');c.fillStyle=g;c.fillRect(0,0,W,700);
@@ -693,6 +695,7 @@ async function gerarCartao(){
     c.save();c.beginPath();c.rect(14,14,372,372);c.clip();c.filter='saturate(1.35) contrast(1.12)';
     if(!rosto(c,foto,rost[L.p.id],14,14,372,372)){c.filter='none';c.fillStyle=L.p.color||'#ff3d8b';c.fillRect(14,14,372,372);c.fillStyle='#160a2b';c.font='220px Bungee, Impact';c.textAlign='center';c.fillText((L.p.name||'?')[0].toUpperCase(),200,280)}
     c.restore();c.fillStyle='#160a2b';c.font='34px Bungee, Impact';c.textAlign='center';c.fillText(L.p.name.split(' ')[0].toUpperCase(),200,428);c.restore();
+    if(avImg[L.p.id]){c.save();c.translate(370,430);c.rotate(0.05);c.fillStyle='#000';rrect(c,-8,-8,196,251,22);c.fill();c.save();rrect(c,0,0,180,235,18);c.clip();c.drawImage(avImg[L.p.id],0,0,180,234);c.restore();c.strokeStyle='#ff3d8b';c.lineWidth=6;rrect(c,0,0,180,235,18);c.stroke();c.restore()}
     c.save();c.translate(360,250);c.rotate(0.08);c.fillStyle='#ffd23f';c.fillRect(0,0,230,70);c.strokeStyle='#000';c.lineWidth=6;c.strokeRect(0,0,230,70);c.fillStyle='#160a2b';c.font='40px Bungee, Impact';c.textAlign='center';c.fillText('1º LUGAR',115,50);c.restore();
     c.textAlign='left';c.fillStyle='#fff';c.font='700 34px Rubik, sans-serif';c.fillText('LÍDER DA SEMANA',560,400);
     c.font='64px Bungee, Impact';c.fillStyle='#fff';const nm=L.p.name.split(' ');c.fillText(nm[0].toUpperCase(),560,470);if(nm.length>1){c.font='34px Bungee, Impact';c.fillText(nm.slice(1).join(' ').toUpperCase().slice(0,20),560,515)}
@@ -701,7 +704,7 @@ async function gerarCartao(){
   const top=790,rh=Math.min(108,(H-120-top)/Math.max(1,rows.length));
   rows.slice(0,6).forEach((r,i)=>{const y=top+i*rh;rrect(c,60,y,W-120,rh-14,22);c.fillStyle=i?'rgba(36,18,64,.92)':'rgba(255,61,139,.22)';c.fill();c.strokeStyle=i?'#3a2160':'#ff3d8b';c.lineWidth=3;c.stroke();
     const cy=y+(rh-14)/2;c.textAlign='center';c.font='44px Bungee, Impact';c.fillStyle=i?'#c4b0e2':'#ffd23f';c.fillText(String(i+1),115,cy+16);
-    const ar=(rh-34)/2;c.save();c.beginPath();c.arc(205,cy,ar,0,Math.PI*2);c.clip();if(!rosto(c,foto,rost[r.p.id],205-ar,cy-ar,ar*2,ar*2)){c.fillStyle=r.p.color||'#888';c.fillRect(205-ar,cy-ar,ar*2,ar*2);c.fillStyle='#160a2b';c.font=Math.round(ar)+'px Bungee, Impact';c.fillText((r.p.name||'?')[0].toUpperCase(),205,cy+ar*.35)}c.restore();
+    const ar=(rh-34)/2;c.save();c.beginPath();c.arc(205,cy,ar,0,Math.PI*2);c.clip();if(avCab[r.p.id])c.drawImage(avCab[r.p.id],205-ar,cy-ar,ar*2,ar*2);else if(!rosto(c,foto,rost[r.p.id],205-ar,cy-ar,ar*2,ar*2)){c.fillStyle=r.p.color||'#888';c.fillRect(205-ar,cy-ar,ar*2,ar*2);c.fillStyle='#160a2b';c.font=Math.round(ar)+'px Bungee, Impact';c.fillText((r.p.name||'?')[0].toUpperCase(),205,cy+ar*.35)}c.restore();
     c.beginPath();c.arc(205,cy,ar,0,Math.PI*2);c.strokeStyle=r.p.color||'#fff';c.lineWidth=5;c.stroke();
     c.textAlign='left';c.fillStyle='#fff';c.font='700 38px Rubik, sans-serif';c.fillText((n=>n.length>1?n[0]+' '+n[n.length-1]:n[0])(r.p.name.split(' ')),205+ar+26,cy+2);c.font='500 26px Rubik, sans-serif';c.fillStyle='#c4b0e2';c.fillText('Nível '+level(r.xp)+' · carteira '+money(r.cart),205+ar+26,cy+34);
     c.textAlign='right';c.font='52px Bungee, Impact';c.fillStyle='#7dffa8';c.fillText(money(r.c),W-90,cy+18)});
@@ -747,21 +750,23 @@ function verPerfil(pid){
   <div class="row" style="margin-top:16px"><button class="btn ghost" data-close style="width:100%">Fechar</button></div></div>`);
 }
 function renderRank(){
-  const k=rankMode==='cash'?'c':rankMode==='xp'?'xp':'w';
+  const k=rankMode==='cash'?'c':rankMode==='xp'?'xp':rankMode==='gasto'?'g':'w';
   $('#rMode').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.rm===rankMode));
-  const rows=S.players.map(p=>({p,xp:earned(p.id),c:cash(p.id),w:ganhoSemana(p.id)})).sort((a,b)=>b[k]-a[k]||b.xp-a.xp);
+  const rows=S.players.map(p=>({p,xp:earned(p.id),c:cash(p.id),w:ganhoSemana(p.id),g:gastoSemana(p.id),gt:gastoTotal(p.id)})).sort((a,b)=>b[k]-a[k]||b.xp-a.xp);
   {const ini=inicioSemana(),fim=ini+6*864e5,dias=Math.ceil((ini+7*864e5-Date.now())/864e5);
    const ant=S.players.map(p=>({p,w:ganhoSemana(p.id,1)})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w)[0];
-   $('#rInfo').innerHTML=rankMode==='semana'?`<div class="meta">Semana de ${dmy(ini)} a ${dmy(fim)} · zera no domingo${dias>1?' (faltam '+dias+' dias)':' (hoje é o último dia)'}. A carteira de cada um não zera.${ant?` <br>Campeão da semana passada: <b style="color:var(--gold)">${esc(ant.p.name.split(' ')[0])}</b> com ${money(ant.w)}.`:''}</div>`:rankMode==='cash'?'<div class="meta">Saldo de cada um para gastar na Loja (não zera).</div>':'<div class="meta">Tudo o que cada um já ganhou desde o começo.</div>'}
+   $('#rInfo').innerHTML=rankMode==='semana'?`<div class="meta">Semana de ${dmy(ini)} a ${dmy(fim)} · zera no domingo${dias>1?' (faltam '+dias+' dias)':' (hoje é o último dia)'}. A carteira de cada um não zera.${ant?` <br>Campeão da semana passada: <b style="color:var(--gold)">${esc(ant.p.name.split(' ')[0])}</b> com ${money(ant.w)}.`:''}</div>`:rankMode==='gasto'?`<div class="meta">Quem mais gastou na Loja nesta semana (prêmios, roupas e pets; multas não contam). Zera no domingo junto com o ranking.</div>`:rankMode==='cash'?'<div class="meta">Saldo de cada um para gastar na Loja (não zera).</div>':'<div class="meta">Tudo o que cada um já ganhou desde o começo.</div>'}
   const max=Math.max(1,...rows.map(r=>r[k]));
   $('#rList').innerHTML=rows.length?rows.map((r,i)=>`<div class="rk" role="button" tabindex="0" data-perfil="${esc(r.p.id)}"><span class="pos">${i+1}</span>${av(r.p)}
     <div><b>${esc(r.p.name)}</b> <span class="meta">${presoDe(r.p.id)?'<span class="tag late">PRESO</span>':''}Nível ${level(r.xp)}</span><div class="bar2"><i style="width:${Math.max(0,Math.round(r[k]/max*100))}%;background:${esc(r.p.color)}"></i></div></div>
-    <div class="rew">${money(r[k==='w'?'w':k==='xp'?'xp':'c'])}<div class="meta" style="font-family:Rubik">${k==='c'?'carteira':k==='xp'?'total ganho':'carteira '+money(r.c)}</div></div></div>`).join(''):'<div class="empty">Sem jogadores ainda.</div>';
+    <div class="rew" ${k==='g'?'style="color:var(--pink)"':''}>${money(r[k])}<div class="meta" style="font-family:Rubik">${k==='c'?'carteira':k==='xp'?'total ganho':k==='g'?'gasto total '+money(r.gt):'carteira '+money(r.c)}</div></div></div>`).join(''):'<div class="empty">Sem jogadores ainda.</div>';
   const ev=[...S.missions.filter(m=>m.status==='feita'&&canSee(m)).map(m=>({t:m.doneAt,s:`<b>${esc(m.boss?names(bossWho(m.id)):m.team?names(m.members):(P(m.doneBy)||{}).name||'—')}</b> ${m.boss?'derrotou o chefão':'completou'} “${esc(m.title)}” <span class="rew" style="font-size:13px">+${money(pay(m))}${m.team||m.boss?' cada':''}</span>`})),
     ...S.redemptions.map(r=>({t:r.at,s:`<b>${esc((P(r.who)||{}).name||'—')}</b> ${r.multa?'levou':'resgatou'} “${esc(r.title)}” <span style="color:var(--pink)">−${money(r.cost)}</span>`}))].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
   $('#feed').innerHTML=ev.length?ev.map(e=>`<li>${e.s}<div class="meta">${e.t?new Date(e.t).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></li>`).join(''):'<li class="meta">Nada ainda. Bora jogar!</li>';
 }
 function inicioSemana(off=0){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay()-7*off);return +d}
+function gastoSemana(pid,off=0){const a=inicioSemana(off),b=a+7*864e5;return S.redemptions.filter(r=>!r.multa&&r.who===pid&&(r.at||0)>=a&&(r.at||0)<b).reduce((t,r)=>t+(+r.cost||0),0)}
+const gastoTotal=pid=>S.redemptions.filter(r=>!r.multa&&r.who===pid).reduce((t,r)=>t+(+r.cost||0),0);
 function ganhoSemana(pid,off=0){const a=inicioSemana(off),b=a+7*864e5;const g=S.missions.filter(m=>m.status==='feita'&&gets(m,pid)&&(m.doneAt||0)>=a&&(m.doneAt||0)<b).reduce((t,m)=>t+pay(m),0);const mu=S.redemptions.filter(r=>r.multa&&r.who===pid&&(r.at||0)>=a&&(r.at||0)<b).reduce((t,r)=>t+(+r.cost||0),0);return g-mu}
 const dmy=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 const LIM={dia:'1 por dia',semana:'1 por semana'};
