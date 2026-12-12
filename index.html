@@ -292,6 +292,7 @@ const feriasOn=()=>{const f=S.settings.find(x=>x.id==='ferias');return !!(f&&f.o
 const DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
 const foraDoDia=m=>Array.isArray(m.dias)&&m.dias.length>0&&!m.dias.includes(new Date().getDay());
 const diasTxt=m=>(m.dias||[]).slice().sort().map(d=>DSEM[d]).join(', ');
+const bonus=pid=>{const f=S.settings.find(x=>x.id==='ferias');return f&&f.on&&f.mult&&+f.mult[pid]>1?+f.mult[pid]:1};
 const vale=m=>!(m.escola&&feriasOn())&&!(m.ferias&&!feriasOn());
 const KEY='gtf_v1';
 let meta={excluidos:{},config:{pacotesAplicados:[]}};
@@ -580,7 +581,7 @@ function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
 function renderFerias(){
   const el=$('#ferias');if(!el)return;const on=feriasOn();
   if(!me||(!on&&!adulto())){el.innerHTML='';return}
-  el.innerHTML=`<div class="fer ${on?'on':''}"><div style="flex:1"><b class="bung">${on?'Modo férias ligado':'Modo férias'}</b><div class="meta">${on?'Tarefas da escola pausadas; tarefas de férias valendo.':'Pausa as tarefas da escola e libera as de férias.'}</div></div>${adulto()?`<button class="btn ${on?'ghost':'alt'}" id="ferBtn" style="padding:8px 14px;min-height:44px">${on?'Desligar':'Ligar'}</button>`:''}</div>`;
+  el.innerHTML=`<div class="fer ${on?'on':''}"><div style="flex:1"><b class="bung">${on?'Modo férias ligado':'Modo férias'}</b><div class="meta">${on?'Tarefas da escola pausadas; tarefas de férias valendo.':'Pausa as tarefas da escola e libera as de férias.'}${(()=>{const f=S.settings.find(x=>x.id==='ferias'),m=f&&f.mult||{},l=Object.keys(m).filter(k=>+m[k]>1&&P(k));return l.length?' Bônus de férias: '+l.map(k=>esc(P(k).name.split(' ')[0])+' ×'+m[k]).join(', ')+(on?' (valendo)':' (quando ligar)')+'.':''})()}</div></div>${adulto()?`<button class="btn ${on?'ghost':'alt'}" id="ferBtn" style="padding:8px 14px;min-height:44px">${on?'Desligar':'Ligar'}</button>`:''}</div>`;
 }
 function renderObrig(){
   renderFerias();
@@ -652,7 +653,7 @@ function renderMissions(){
     return `<div class="card ${isDone||doneToday?'done':''} ${rec?'refused':''}">${btn}
       <div><h3>${esc(T(m))}</h3><div class="meta">${m.private?`<span class="tag priv">Privada · ${esc((m.viewers||[]).map(i=>((P(i)||{}).name||'').split(' ')[0]).filter(Boolean).join(' e '))}</span>`:''}<span class="tag">${esc(m.boss?'Chefão':m.private&&!trancada(m)?(dec[dk(m)].cat||'Pessoal'):m.private?'Cofre':m.cat)}</span>${m.auto?'<span class="tag obg">Automática</span>':''}${m.obrig?'<span class="tag obg">Obrigatória</span>':''}${m.team?'<span class="tag">Equipe</span>':''}${m.repeat?`<span class="tag">Diária${pd>1?' '+pd+'x':''}</span>`:''}${dueTag(m)} ${info}</div>
       ${trancada(m)?`<button class="x" data-cofre="1">abrir o cofre</button>`:paraMim?`<button class="mini" data-recusar="${esc(m.id)}">Recusar</button>`:isDone&&podeDesfazer(m)?`<button class="x" data-desf="${esc(m.id)}" style="color:var(--pink)">desfazer (não foi feita)</button>`:m.obrig&&m.by&&m.by!==me&&m.who===me?'':!isDone?`<button class="x" data-edit="${esc(m.id)}">${rec?'editar e mandar de novo':'editar'}</button> <button class="x" data-del="${esc(m.id)}">apagar</button>`:''}</div>
-      <div class="rew">+${money(isDone?pay(m):m.reward)}${m.team||m.boss?'<div class="meta" style="font-family:Rubik">cada</div>':''}<div class="stars">${starStr(m.stars||1)}</div></div></div>`}).join('');
+      <div class="rew">+${money(isDone?pay(m):m.reward*(m.team||m.boss?1:bonus(me)))}${!isDone&&!m.team&&!m.boss&&bonus(me)>1?`<div class="tag obg" style="font-family:Rubik;font-size:11px;margin:2px 0 0">×${bonus(me)} férias</div>`:''}${m.team||m.boss?'<div class="meta" style="font-family:Rubik">cada</div>':''}<div class="stars">${starStr(m.stars||1)}</div></div></div>`}).join('');
 }
 function renderGrocery(){
   $('#gSec').innerHTML=SECS.map(s=>`<option>${s}</option>`).join('');
@@ -845,12 +846,12 @@ function complete(id){
   if(!needMe()||bloqueado())return;
   const m=S.missions.find(x=>x.id===id);if(!m||fullToday(m))return;
   if(foraDoDia(m)){toast('Essa missão só vale em: '+diasTxt(m));return}
-  const now=Date.now(),amt=latePay(m);
+  const now=Date.now(),bn=m.team||m.boss?1:bonus(me),amt=latePay(m)*bn;
   if(m.repeat){
     put('missions',uid(),{...(m.private?{private:true,viewers:m.viewers,enc:m.enc}:{}),src:m.id,title:m.title,cat:m.cat,reward:m.reward,paid:amt,stars:m.stars,who:m.who,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});
     put('missions',m.id,{...strip(m),lastDone:today()});
   }else put('missions',m.id,{...strip(m),status:'feita',doneBy:me,doneAt:now,paid:amt});
-  celebrate(amt<(+m.reward||0)?'Cumprida, com atraso':'Missão cumprida',amt);
+  celebrate(latePay(m)<(+m.reward||0)?'Cumprida, com atraso':bn>1?'Missão cumprida ×'+bn:'Missão cumprida',amt);
 }
 function doPart(id){
   if(!needMe()||bloqueado())return;
