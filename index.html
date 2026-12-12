@@ -739,7 +739,7 @@ function verPerfil(pid){
   const pos=S.players.map(x=>({id:x.id,w:ganhoSemana(x.id)})).sort((a,b)=>b.w-a.w).findIndex(x=>x.id===pid)+1;
   const porDia={};feitas.forEach(m=>{const d=new Date(m.doneAt);const k=ymd(d);(porDia[k]=porDia[k]||[]).push(m)});
   const nomeDia=k=>k===today()?'Hoje':k===ymd(new Date(Date.now()-864e5))?'Ontem':new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
-  open(`<div class="perfil"><div class="ph"><div class="pav">${svgAvatar(p)}</div><div><h2 style="margin:0">${esc(p.name)}</h2><div class="meta">${esc(p.role||'')}${j?' · <span class="tag late">PRESO</span>':''} · ${pos}º na semana</div>${pid===me?'<button class="btn sm" id="grMeu" style="margin-top:8px">Trocar visual</button>':''}</div></div>
+  open(`<div class="perfil"><div class="ph"><div class="pav">${svgAvatar(p)}</div><div><h2 style="margin:0">${esc(p.name)}</h2><div class="meta">${esc(p.role||'')}${j?' · <span class="tag late">PRESO</span>':''} · ${pos}º na semana</div>${pid===me?'<button class="btn sm" id="grMeu" style="margin-top:8px">Trocar visual</button>':''}${adulto()&&pid!==me&&!/^(pai|mãe|mae)$/i.test(p.role||'')?(j?`<button class="btn ghost sm" data-soltar="${esc(pid)}" style="margin-top:8px">Soltar agora</button>`:`<button class="btn sm" data-prender="${esc(pid)}" style="margin-top:8px;background:#d7263d;box-shadow:0 3px 0 #7d1020">Castigo / multa</button>`):''}</div></div>
   <div class="stt">
     <div><span>Carteira</span><b class="cashv">${money(cash(pid))}</b></div>
     <div><span>Ganho hoje</span><b>${money(ganhoHoje)}</b></div>
