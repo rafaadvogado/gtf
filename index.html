@@ -81,6 +81,7 @@ body.preso nav{z-index:4}
 .xclose{position:sticky;top:0;float:right;z-index:5;width:44px;height:44px;margin:-6px -4px 0 8px;border-radius:50%;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center}.xclose svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2.6;fill:none;stroke-linecap:round}
 .menu{display:grid;gap:8px;margin-top:6px}.menu .btn{width:100%}
 .it b .natal{display:inline-block;font-family:Rubik;font-size:10px;font-weight:700;color:#fff;background:#c8213a;border-radius:6px;padding:1px 5px;margin-bottom:2px}
+.hist{display:grid;gap:6px}.hi{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px;color:var(--mut)}.hi .av{width:34px;height:34px;flex:none}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -224,6 +225,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 <div class="fer" style="margin:0 0 12px;border-style:solid;border-color:var(--pink)"><div style="flex:1"><b class="bung">Guarda-roupa</b><div class="meta">Compre roupas e mude o visual do seu avatar.</div></div><button class="btn sm" id="grOpen">Vestir</button></div>
 <p class="note" style="margin-top:-4px">Troque seu dinheiro de missão por recompensas combinadas em família.</p>
 <div class="list" id="lList" style="margin-top:12px"></div>
+<div id="lHist" style="margin-top:22px"></div>
 </section>
 <p class="note" id="mode" style="text-align:center;margin:24px 0 6px"></p>
 <p class="note" style="text-align:center;margin:0 0 24px;font-size:12px">© 2026 Souza City · GTF – Grande Tarefa Familiar<br>App criado por Rafael de Mello Souza. Todos os direitos reservados.</p>
@@ -815,7 +817,15 @@ const LIM={dia:'1 por dia',semana:'1 por semana'};
 function usoNoPeriodo(r,pid){if(!r.limit)return 0;const desde=r.limit==='dia'?sod():inicioSemana();return S.redemptions.filter(x=>x.reward===r.id&&x.who===pid&&(x.at||0)>=desde).length}
 const adulto=()=>{const p=P(me);return !!p&&/^(pai|mãe|mae)$/i.test(p.role||'')};
 const paraMimR=r=>!r.para||!r.para.length||r.para.includes(me);
+function renderHist(){
+  const el=$('#lHist');if(!el)return;
+  const L=S.redemptions.filter(r=>!r.multa).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);
+  if(!L.length){el.innerHTML='';return}
+  el.innerHTML=`<h2 class="bung" style="font-size:18px;margin:0 0 8px">Últimas compras</h2><div class="hist">${L.map(r=>{const p=P(r.who);const d=new Date(r.at||0);
+    return `<div class="hi">${p?av(p):''}<div style="flex:1;min-width:0"><b>${esc(p?p.name.split(' ')[0]:'—')}</b> ${r.item?'comprou':'resgatou'} <span style="color:var(--ink)">${esc((r.title||'').replace(/^Roupa:\s*/,''))}</span><div class="meta">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${r.item?' · guarda-roupa':''}</div></div><div style="text-align:right"><span style="color:var(--pink);font-family:Bungee;white-space:nowrap">−${money(r.cost)}</span>${adulto()?`<br><button class="x" data-estorno="${esc(r.id)}" style="min-height:30px;padding:2px 0">estornar</button>`:''}</div></div>`}).join('')}</div>`;
+}
 function renderShop(){
+  renderHist();
   const nb=$('[data-new="reward"]');if(nb)nb.hidden=!adulto();
   const c=me?cash(me):0,L=S.rewards.filter(paraMimR).sort((a,b)=>a.cost-b.cost);
   if(!L.length){$('#lList').innerHTML='<div class="empty">Nenhum prêmio para você ainda. Combinem juntos e cadastrem com <b>+ Prêmio</b>.</div>';return}
@@ -1055,6 +1065,9 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(d.estorno){if(!adulto())return;const r=S.redemptions.find(x=>x.id===d.estorno);if(!r)return;
+    open(`<h2>Estornar compra?</h2><p>${esc((P(r.who)||{}).name||'')} recebe de volta <b style="color:var(--cash)">${money(r.cost)}</b> por “${esc((r.title||'').replace(/^Roupa:\s*/,''))}”.${r.item?' A peça sai do guarda-roupa.':''}</p><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Voltar</button><button class="btn" id="estOk" style="flex:1">Estornar</button></div>`);
+    $('#estOk').onclick=()=>{const p=P(r.who);del('redemptions',r.id);if(r.item&&p){const a=avDe(p);let m=false;for(const k in a.equip){if(a.equip[k]===r.item&&!possui(r.who,r.item)){a.equip[k]=(AV0.equip[k]||'');m=true}}if(m)put('players',p.id,{...strip(P(p.id)),avatar:a})}close();toast('Compra estornada')}}
   else if(d.cancmulta){if(!adulto())return;const r=S.redemptions.find(x=>x.id===d.cancmulta);if(!r)return;del('redemptions',r.id);toast('Multa cancelada: '+money(r.cost)+' devolvidos');const pid=r.who;close();setTimeout(()=>verPerfil(pid),200)}
   else if(b.id==='grOpen'){if(needMe())guardaRoupa(me)}
   else if(b.id==='grMeu'){guardaRoupa(me)}
