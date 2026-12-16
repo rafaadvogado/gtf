@@ -648,7 +648,7 @@ function renderObrig(){
   const f=L.filter(fullToday).length,pct=Math.round(f/L.length*100),ok=f===L.length;
   el.innerHTML=`<div class="obr ${ok?'ok':''}"><div class="bh"><b class="bung">${ok?'Obrigatórias: tudo feito hoje!':'Obrigatórias de hoje'}</b><span class="rew" style="font-size:18px">${f}/${L.length}</span></div>
   <div class="hp" style="margin-top:8px"><i style="width:${pct}%;background:linear-gradient(90deg,var(--teal),var(--cash))"></i></div>
-  ${ok?'':`<div class="meta">Faltam: ${esc(L.filter(m=>!fullToday(m)).map(T).join(', '))}</div>`}</div>`+pais;
+  ${ok?'':`<div class="meta">Faltam: ${esc(L.filter(m=>!fullToday(m)).map(T).join(', '))}</div>`}${(()=>{const r=regraMulta();if(!r||!(r.alvo||[]).includes(me)||ok)return '';const min=Math.ceil(L.length*(+r.limite||.7));return f>=min?`<div class="meta" style="color:var(--cash)">Meta mínima batida (${min} de ${L.length}): sem multa hoje.</div>`:`<div class="meta" style="color:var(--pink)">Faça pelo menos ${min} de ${L.length} até meia-noite para não levar multa de ${money(+r.multa||50)} (sem nenhuma: ${money(+r.multaZero||100)}).</div>`})()}</div>`+pais;
 }
 function renderBoss(){
   const el=$('#boss'),t=today();
@@ -788,7 +788,7 @@ function verPerfil(pid){
   </div>
   <div class="bar2" style="margin:4px 0 14px"><i style="width:${Math.min(100,Math.round((xp-nextAt(l-1))/(nextAt(l)-nextAt(l-1))*100))}%;background:${esc(p.color||'var(--teal)')}"></i></div>
   ${Object.keys(porDia).length?Object.keys(porDia).sort().reverse().map(k=>`<p class="gsec">${esc(nomeDia(k))} · ${money(porDia[k].reduce((t,m)=>t+pay(m),0))}</p>${porDia[k].map(m=>`<div class="li ok">${new Date(m.doneAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(T(m))} <span class="rew" style="font-size:13px">+${money(pay(m))}</span></div>`).join('')}`).join(''):'<p class="note">Nenhuma missão cumprida nesta semana ainda.</p>'}
-  ${gastos.length?`<p class="gsec">Loja e multas da semana</p>${gastos.map(r=>`<div class="li">${dmy(r.at)} · ${r.multa?'Multa':'Resgatou'}: ${esc(r.title.replace(/^Multa:?\s*/,''))} <span style="color:var(--pink);font-weight:700">−${money(r.cost)}</span></div>`).join('')}`:''}
+  ${gastos.length?`<p class="gsec">Loja e multas da semana</p>${gastos.map(r=>`<div class="li">${dmy(r.at)} · ${r.multa?'Multa':'Resgatou'}: ${esc(r.title.replace(/^Multa:?\s*/,''))} <span style="color:var(--pink);font-weight:700">−${money(r.cost)}</span>${r.multa&&adulto()?` <button class="x" data-cancmulta="${esc(r.id)}" style="min-height:30px;padding:2px 0 2px 6px">cancelar</button>`:''}</div>`).join('')}`:''}
   <div class="grFoot"><button class="btn ghost" data-close style="width:100%">Fechar</button></div></div>`);
 }
 function renderRank(){
@@ -1055,6 +1055,7 @@ document.addEventListener('click',e=>{
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(d.cancmulta){if(!adulto())return;const r=S.redemptions.find(x=>x.id===d.cancmulta);if(!r)return;del('redemptions',r.id);toast('Multa cancelada: '+money(r.cost)+' devolvidos');const pid=r.who;close();setTimeout(()=>verPerfil(pid),200)}
   else if(b.id==='grOpen'){if(needMe())guardaRoupa(me)}
   else if(b.id==='grMeu'){guardaRoupa(me)}
   else if(b.id==='shareRk')compartilharRanking();
@@ -1329,7 +1330,24 @@ function autoCumprir(){
   }
   if(mud){guardar();render();agendarSync()}
 }
-function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
+/* multas automáticas por obrigatórias não cumpridas (avalia dias que já terminaram; id fixo por dia) */
+const regraMulta=()=>{const r=S.settings.find(x=>x.id==='multaAuto');return r&&r.ativo?r:null};
+function obrigDoDia(pid,d0){const d=new Date(d0),fim=d0+864e5,dia=d.getDay();
+  return S.missions.filter(m=>m.obrig&&!m.log&&m.status==='ativa'&&m.who===pid&&vale(m)&&!(Array.isArray(m.dias)&&m.dias.length&&!m.dias.includes(dia))&&(m.createdAt||0)<fim)}
+function feitasNoDia(pid,lista,d0){const fim=d0+864e5;return lista.filter(m=>S.missions.some(x=>x.status==='feita'&&x.src===m.id&&x.doneBy===pid&&(x.doneAt||0)>=d0&&(x.doneAt||0)<fim)).length}
+function multasAuto(){
+  const r=regraMulta();if(!r)return;let mud=false;const ag=nowIso();
+  const ini=new Date((r.desde||today())+'T00:00:00').getTime();
+  for(const pid of (r.alvo||[])){if(!P(pid))continue;
+    for(let k=7;k>=1;k--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-k);const d0=+d;if(d0<ini)continue;
+      const dia=ymd(d),id='multa-auto-'+pid+'-'+dia;if(S.redemptions.some(x=>x.id===id)||meta.excluidos[id])continue;
+      const p=P(pid);if(p.preso&&p.preso.desde<d0+864e5&&p.preso.ate>d0)continue;
+      const L=obrigDoDia(pid,d0);if(!L.length)continue;const f=feitasNoDia(pid,L,d0),pct=f/L.length;
+      let v=0,mot='';if(f===0){v=+r.multaZero||100;mot='não fez nenhuma obrigatória'}else if(pct<(+r.limite||.7)){v=+r.multa||50;mot=`fez só ${f} de ${L.length} obrigatórias`}
+      if(!v)continue;S.redemptions.push({id,title:`Multa automática (${dmy(d0)}): ${mot}`,cost:v,who:pid,at:d0+864e5-60000,multa:true,auto:true,_m:ag});mud=true}}
+  if(mud){guardar();render();agendarSync()}
+}
+function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();multasAuto();if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
 (async()=>{
   lerConvite();
   const tinha=carregarLocal();
