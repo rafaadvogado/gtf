@@ -1207,7 +1207,7 @@ async function sincronizar(forcar){
       // o que foi feito neste aparelho enquanto sincronizava entra por cima e vai na próxima rodada
       if(JSON.stringify(dados())!==inicio){m=mesclar(dados(),m);syncAgain=true}
       COLS.forEach(c=>S[c]=m[c]);meta={excluidos:m.excluidos,config:m.config};guardar();
-      sync={status:'ok',ultima:new Date(),erro:''};marcarCarregado();
+      sync={status:'ok',ultima:new Date(),erro:''};marcarCarregado();if(!syncAgain)multasAuto();
       if(novos)toast(novos+' atualização(ões) recebida(s)');
       backupDiario(texto);
       const at=document.activeElement;if(forcar||!(at&&/INPUT|TEXTAREA|SELECT/.test(at.tagName)))render();
@@ -1348,19 +1348,24 @@ const regraMulta=()=>{const r=S.settings.find(x=>x.id==='multaAuto');return r&&r
 function obrigDoDia(pid,d0){const d=new Date(d0),fim=d0+864e5,dia=d.getDay();
   return S.missions.filter(m=>m.obrig&&!m.log&&m.status==='ativa'&&m.who===pid&&vale(m)&&!(Array.isArray(m.dias)&&m.dias.length&&!m.dias.includes(dia))&&(m.createdAt||0)<fim)}
 function feitasNoDia(pid,lista,d0){const fim=d0+(23*60+50)*6e4;return lista.filter(m=>S.missions.some(x=>x.status==='feita'&&x.src===m.id&&x.doneBy===pid&&(x.doneAt||0)>=d0&&(x.doneAt||0)<fim)).length}
+/* Só roda logo depois de uma sincronização bem-sucedida (dados frescos de todos os aparelhos).
+   Também revisa as multas automáticas já lançadas: se as missões chegaram depois, corrige ou retira. */
 function multasAuto(){
-  const r=regraMulta();if(!r)return;let mud=false;const ag=nowIso();
+  const r=regraMulta();if(!r)return;let mud=false;const ag=nowIso(),CT=(23*60+50)*6e4;
   const ini=new Date((r.desde||today())+'T00:00:00').getTime();
   for(const pid of (r.alvo||[])){if(!P(pid))continue;
-    for(let k=7;k>=0;k--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-k);const d0=+d;if(d0<ini)continue;if(Date.now()<d0+(23*60+50)*6e4)continue;
-      const dia=ymd(d),id='multa-auto-'+pid+'-'+dia;if(S.redemptions.some(x=>x.id===id)||meta.excluidos[id])continue;
-      const p=P(pid);if(p.preso&&p.preso.desde<d0+864e5&&p.preso.ate>d0)continue;
-      const L=obrigDoDia(pid,d0);if(!L.length)continue;const f=feitasNoDia(pid,L,d0),pct=f/L.length;
-      let v=0,mot='';if(f===0){v=+r.multaZero||100;mot='não fez nenhuma obrigatória'}else if(pct<(+r.limite||.7)){v=+r.multa||50;mot=`fez só ${f} de ${L.length} obrigatórias`}
-      if(!v)continue;S.redemptions.push({id,title:`Multa automática (${dmy(d0)}): ${mot}`,cost:v,who:pid,at:d0+(23*60+50)*6e4,multa:true,auto:true,_m:ag});mud=true}}
+    for(let k=7;k>=0;k--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-k);const d0=+d;if(d0<ini)continue;if(Date.now()<d0+CT)continue;
+      const dia=ymd(d),id='multa-auto-'+pid+'-'+dia;if(meta.excluidos[id])continue;
+      const ex=S.redemptions.find(x=>x.id===id);
+      const p=P(pid);const preso=p.preso&&p.preso.desde<d0+864e5&&p.preso.ate>d0;
+      const L=obrigDoDia(pid,d0);const f=L.length?feitasNoDia(pid,L,d0):0,pct=L.length?f/L.length:1;
+      let v=0,mot='';if(!preso&&L.length){if(f===0){v=+r.multaZero||100;mot='não fez nenhuma obrigatória'}else if(pct<(+r.limite||.7)){v=+r.multa||50;mot=`fez só ${f} de ${L.length} obrigatórias`}}
+      const title=`Multa automática (${dmy(d0)}): ${mot}`;
+      if(ex){if(!v){S.redemptions=S.redemptions.filter(x=>x.id!==id);meta.excluidos[id]=ag;mud=true}else if(ex.cost!==v||ex.title!==title){Object.assign(ex,{cost:v,title,_m:ag});mud=true}continue}
+      if(!v)continue;S.redemptions.push({id,title,cost:v,who:pid,at:d0+CT,multa:true,auto:true,_m:ag});mud=true}}
   if(mud){guardar();render();agendarSync()}
 }
-function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();multasAuto();if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
+function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
 (async()=>{
   lerConvite();
   const tinha=carregarLocal();
@@ -1373,7 +1378,7 @@ function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();multasA
   else setTimeout(()=>{if(!$('#sheet').classList.contains('open'))telaConexao()},2200);
   carregarFoto();
   setTimeout(()=>{if(S.players.length&&!P(me)&&!$('#sheet').classList.contains('open'))pickPlayer()},2300);
-  setInterval(()=>{if(document.visibilityState==='visible'){sincronizar();renderPreso()}if(loaded.missions)multasAuto()},30000);
+  setInterval(()=>{if(document.visibilityState==='visible'){sincronizar();renderPreso()}},30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar()});
   addEventListener('online',()=>sincronizar());
 })();
