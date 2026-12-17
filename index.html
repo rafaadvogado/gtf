@@ -1359,10 +1359,10 @@ function multasAuto(){
       const ex=S.redemptions.find(x=>x.id===id);
       const p=P(pid);const preso=p.preso&&p.preso.desde<d0+864e5&&p.preso.ate>d0;
       const L=obrigDoDia(pid,d0);const f=L.length?feitasNoDia(pid,L,d0):0,pct=L.length?f/L.length:1;
-      let v=0,mot='';if(!preso&&L.length){if(f===0){v=+r.multaZero||100;mot='não fez nenhuma obrigatória'}else if(pct<(+r.limite||.7)){v=+r.multa||50;mot=`fez só ${f} de ${L.length} obrigatórias`}}
+      let v=0,mot='',niv='';if(!preso&&L.length){if(f===0){v=+r.multaZero||100;niv='zero';mot='não fez nenhuma obrigatória'}else if(pct<(+r.limite||.7)){v=+r.multa||50;niv='parcial';mot=`fez só ${f} de ${L.length} obrigatórias`}}
       const title=`Multa automática (${dmy(d0)}): ${mot}`;
-      if(ex){if(!v){S.redemptions=S.redemptions.filter(x=>x.id!==id);meta.excluidos[id]=ag;mud=true}else if(ex.cost!==v||ex.title!==title){Object.assign(ex,{cost:v,title,_m:ag});mud=true}continue}
-      if(!v)continue;S.redemptions.push({id,title,cost:v,who:pid,at:d0+CT,multa:true,auto:true,_m:ag});mud=true}}
+      if(ex){if(!v){S.redemptions=S.redemptions.filter(x=>x.id!==id);meta.excluidos[id]=ag;mud=true}else if(ex.title!==title){const mesmo=(ex.nivel||'')===niv;Object.assign(ex,{cost:mesmo?ex.cost:v,title,nivel:niv,_m:ag});mud=true}continue}
+      if(!v)continue;S.redemptions.push({id,title,cost:v,nivel:niv,who:pid,at:d0+CT,multa:true,auto:true,_m:ag});mud=true}}
   if(mud){guardar();render();agendarSync()}
 }
 function marcarCarregado(){COLS.forEach(c=>loaded[c]=true);autoCumprir();if(!splDone)return;if(convP&&P(convP)){const p=P(convP);convP=null;if(p.id!==me)return pinForm(p)}if(!$('#sheet').classList.contains('open')){if(!S.players.length)setupPlayers();else if(!P(me))pickPlayer()}}
