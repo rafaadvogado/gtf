@@ -135,7 +135,7 @@ body.preso nav{z-index:4}
 </svg>
 <div class="hud">
 <button class="me" id="meBtn" aria-label="Meu perfil e avatar"><span class="av" id="meAv">?</span><span><b id="meName">Escolha</b><small>meu perfil</small></span></button>
-<div class="stats"><div class="cash" id="meCash">$0</div><div class="stars" id="meStars"></div><div class="lvl" id="meLvl"></div></div>
+<div class="stats"><div class="cash" id="meCash">R$ 0</div><div class="stars" id="meStars"></div><div class="lvl" id="meLvl"></div></div>
 </div>
 <div class="title"><h1>Souza City</h1><p id="sub">GTF · Grande Tarefa Familiar</p></div>
 </header>
@@ -280,7 +280,7 @@ const today=()=>ymd(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const nextSunday=()=>{const d=new Date();d.setDate(d.getDate()+(7-d.getDay())%7);return ymd(d)};
 const dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
-const money=n=>'$'+Math.round(n).toLocaleString('pt-BR');
+const money=n=>{const v=Math.round(n);return (v<0?'−':'')+'R$\u00a0'+Math.abs(v).toLocaleString('pt-BR')};
 const COLORS=['#ff3d8b','#22e3d0','#ff9a3c','#b6f24a','#a98bff','#ffd23f'];
 const CATS=['Casa','Mercado','Escola','Trabalho','Pessoal','Família','Saúde'];
 const SECS=['Hortifruti','Padaria','Açougue','Frios e laticínios','Mercearia','Bebidas','Limpeza','Higiene','Outros'];
@@ -612,7 +612,7 @@ function render(){
     $('#meCash').textContent=money(cash(p.id));
     $('#meStars').innerHTML=starStr(weekStars(p.id));
     $('#meLvl').textContent='Nível '+l+' · '+(nextAt(l)-xp)+' XP p/ subir';
-  }else{$('#meCash').textContent='$0';$('#meStars').innerHTML=starStr(0);$('#meLvl').textContent=''}
+  }else{$('#meCash').textContent=money(0);$('#meStars').innerHTML=starStr(0);$('#meLvl').textContent=''}
   renderMissions();renderGrocery();renderRank();renderShop();decifrarTodas();setTimeout(checarNovas,400);
 }
 function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
@@ -743,7 +743,7 @@ async function gerarCartao(){
     c.save();c.translate(360,250);c.rotate(0.08);c.fillStyle='#ffd23f';c.fillRect(0,0,230,70);c.strokeStyle='#000';c.lineWidth=6;c.strokeRect(0,0,230,70);c.fillStyle='#160a2b';c.font='40px Bungee, Impact';c.textAlign='center';c.fillText('1º LUGAR',115,50);c.restore();
     c.textAlign='left';c.fillStyle='#fff';c.font='700 34px Rubik, sans-serif';c.fillText('LÍDER DA SEMANA',560,400);
     c.font='64px Bungee, Impact';c.fillStyle='#fff';const nm=L.p.name.split(' ');c.fillText(nm[0].toUpperCase(),560,470);if(nm.length>1){c.font='34px Bungee, Impact';c.fillText(nm.slice(1).join(' ').toUpperCase().slice(0,20),560,515)}
-    c.font='92px Bungee, Impact';c.lineWidth=8;c.strokeStyle='#0b3d1f';c.strokeText(money(L.c),560,620);c.fillStyle='#7dffa8';c.fillText(money(L.c),560,620)}
+    {let fs=92;c.font=fs+'px Bungee, Impact';while(fs>40&&c.measureText(money(L.c)).width>470){fs-=4;c.font=fs+'px Bungee, Impact'}}c.lineWidth=8;c.strokeStyle='#0b3d1f';c.strokeText(money(L.c),560,620);c.fillStyle='#7dffa8';c.fillText(money(L.c),560,620)}
   // lista
   const top=790,rh=Math.min(108,(H-120-top)/Math.max(1,rows.length));
   rows.slice(0,6).forEach((r,i)=>{const y=top+i*rh;rrect(c,60,y,W-120,rh-14,22);c.fillStyle=i?'rgba(36,18,64,.92)':'rgba(255,61,139,.22)';c.fill();c.strokeStyle=i?'#3a2160':'#ff3d8b';c.lineWidth=3;c.stroke();
@@ -968,7 +968,7 @@ function missionForm(m){
   <div class="chips" id="fM" ${m.team?'':'hidden'}>${S.players.map(p=>`<button type="button" class="chip ${(m.members||[]).includes(p.id)?'on':''}" data-m="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>
   <label for="fD">Prazo (opcional)</label><div class="row"><input id="fD" type="date" value="${esc(m.due||'')}" style="flex:1;width:auto"><button type="button" class="chip" data-dd="0">Hoje</button><button type="button" class="chip" data-dd="1">Amanhã</button><button type="button" class="chip" data-dd="sun">Domingo</button></div>
   <p class="note">Entregue depois do prazo, a missão paga metade.</p>
-  <label for="fR">Recompensa${m.team?' (para cada um)':''}</label><div class="row"><div class="chips">${[10,25,50,100].map(v=>`<button type="button" class="chip" data-r="${v}">$${v}</button>`).join('')}</div><input id="fR" type="number" min="0" max="10000" inputmode="numeric" value="${+m.reward||0}" style="width:110px"></div>
+  <label for="fR">Recompensa${m.team?' (para cada um)':''}</label><div class="row"><div class="chips">${[10,25,50,100].map(v=>`<button type="button" class="chip" data-r="${v}">R$ ${v}</button>`).join('')}</div><input id="fR" type="number" min="0" max="10000" inputmode="numeric" value="${+m.reward||0}" style="width:110px"></div>
   <label>Dificuldade</label><div class="row starpick" id="fS">${[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" class="${n>m.stars?'off':''}" aria-label="${n} estrelas">★</button>`).join('')}</div>
   <label class="row" style="font-weight:500;gap:10px"><input type="checkbox" id="fPriv" ${m.private?'checked':''} style="width:24px;min-height:24px"> Missão privada: só os envolvidos veem</label>
   <div id="fPv" ${m.private?'':'hidden'}><p class="note" style="margin:0 0 6px">Quem pode ver (você sempre vê):</p><div class="chips" id="fV">${S.players.filter(p=>p.id!==me).map(p=>`<button type="button" class="chip ${(m.viewers||[]).includes(p.id)?'on':''}" data-vw="${esc(p.id)}">${esc(p.name.split(' ')[0])}</button>`).join('')}</div><p class="note">O texto fica cifrado com a senha do cofre. Nem quem mexe nos arquivos do Dropbox consegue ler.</p></div>
