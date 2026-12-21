@@ -232,7 +232,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(16,6,33,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:#120726;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5;transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
 nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav button{background:none;border:0;padding:10px 4px 12px;min-height:60px;color:var(--mut);font-size:12px;font-weight:700;display:grid;justify-items:center;gap:3px}
 nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -923,7 +923,13 @@ function hitBoss(id){
 
 /* ---------- folhas (diálogos) ---------- */
 function open(html){$('#pane').onclick=null;$('#pane').onchange=null;$('#pane').innerHTML='<button type="button" class="xclose" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+html;$('#pane').scrollTop=0;$('#sheet').classList.add('open');const f=$('#pane input');if(f)setTimeout(()=>f.focus(),50)}
-function close(){$('#sheet').classList.remove('open')}
+function close(){const a=document.activeElement;if(a&&a.blur&&a.closest&&a.closest('#pane'))a.blur();$('#sheet').classList.remove('open');ajustarTela()}
+/* iPhone: depois do teclado ou de rolar rápido, o Safari às vezes deixa a barra de baixo fora do lugar; isto a recoloca */
+function ajustarTela(){setTimeout(()=>{window.scrollTo(window.scrollX,window.scrollY);const n=document.querySelector('nav');if(n){n.style.display='none';void n.offsetHeight;n.style.display=''}},60)}
+document.addEventListener('focusout',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))ajustarTela()});
+if(window.visualViewport){let vh=visualViewport.height;visualViewport.addEventListener('resize',()=>{if(visualViewport.height>vh+80)ajustarTela();vh=visualViewport.height})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ajustarTela()});
+addEventListener('orientationchange',ajustarTela);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-perfil]');if(t){e.stopPropagation();e.preventDefault();verPerfil(t.dataset.perfil)}},true);
