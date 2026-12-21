@@ -650,7 +650,7 @@ function renderObrig(){
   const f=L.filter(fullToday).length,pct=Math.round(f/L.length*100),ok=f===L.length;
   el.innerHTML=`<div class="obr ${ok?'ok':''}"><div class="bh"><b class="bung">${ok?'Obrigatórias: tudo feito hoje!':'Obrigatórias de hoje'}</b><span class="rew" style="font-size:18px">${f}/${L.length}</span></div>
   <div class="hp" style="margin-top:8px"><i style="width:${pct}%;background:linear-gradient(90deg,var(--teal),var(--cash))"></i></div>
-  ${ok?'':`<div class="meta">Faltam: ${esc(L.filter(m=>!fullToday(m)).map(T).join(', '))}</div>`}${(()=>{const r=regraMulta();if(!r||!(r.alvo||[]).includes(me)||ok)return '';const min=Math.ceil(L.length*(+r.limite||.7));return f>=min?`<div class="meta" style="color:var(--cash)">Meta mínima batida (${min} de ${L.length}): sem multa hoje.</div>`:`<div class="meta" style="color:var(--pink)">Faça pelo menos ${min} de ${L.length} até 23h50 para não levar multa de ${money(+r.multa||50)} (sem nenhuma: ${money(+r.multaZero||100)}).</div>`})()}</div>`+pais;
+  ${ok?'':`<div class="meta">Faltam: ${esc(L.filter(m=>!fullToday(m)).map(T).join(', '))}</div>`}${(()=>{const r=regraMulta();if(!r||!(r.alvo||[]).includes(me)||ok)return '';const min=r.minimo&&today()>=(r.minimoDesde||'')?Math.min(+r.minimo,L.length):Math.ceil(L.length*(+r.limite||.7));return f>=min?`<div class="meta" style="color:var(--cash)">Meta mínima batida (${min} de ${L.length}): sem multa hoje.</div>`:`<div class="meta" style="color:var(--pink)">Faça pelo menos ${min} de ${L.length} até 23h50 para não levar multa de ${money(+r.multa||50)} (sem nenhuma: ${money(+r.multaZero||100)}).</div>`})()}</div>`+pais;
 }
 function renderBoss(){
   const el=$('#boss'),t=today();
@@ -1367,7 +1367,7 @@ function multasAuto(){
       const ex=S.redemptions.find(x=>x.id===id);
       const p=P(pid);const preso=p.preso&&p.preso.desde<d0+864e5&&p.preso.ate>d0;
       const L=obrigDoDia(pid,d0);const f=L.length?feitasNoDia(pid,L,d0):0,pct=L.length?f/L.length:1;
-      let v=0,mot='',niv='';if(!preso&&L.length){if(f===0){v=+r.multaZero||100;niv='zero';mot='não fez nenhuma obrigatória'}else if(pct<(+r.limite||.7)){v=+r.multa||50;niv='parcial';mot=`fez só ${f} de ${L.length} obrigatórias`}}
+      let v=0,mot='',niv='';if(!preso&&L.length){if(f===0){v=+r.multaZero||100;niv='zero';mot='não fez nenhuma obrigatória'}else if((r.minimo&&dia>=(r.minimoDesde||''))?f<+r.minimo:pct<(+r.limite||.7)){v=+r.multa||50;niv='parcial';mot=`fez só ${f} de ${L.length} obrigatórias`}}
       const title=`Multa automática (${dmy(d0)}): ${mot}`;
       if(ex){if(!v){S.redemptions=S.redemptions.filter(x=>x.id!==id);meta.excluidos[id]=ag;mud=true}else if(ex.title!==title){const mesmo=(ex.nivel||'')===niv;Object.assign(ex,{cost:mesmo?ex.cost:v,title,nivel:niv,_m:ag});mud=true}continue}
       if(!v)continue;S.redemptions.push({id,title,cost:v,nivel:niv,who:pid,at:d0+CT,multa:true,auto:true,_m:ag});mud=true}}
