@@ -993,19 +993,21 @@ function contas(){const out=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)
     out.push([q,[...d].map(String)])}
   return out}
 const embaralhar=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
-const partidasHoje=pid=>S.missions.filter(m=>m.quiz&&m.doneBy===pid&&(m.doneAt||0)>=sod()).length;
+const partidasHoje=pid=>S.missions.filter(m=>m.quiz&&!m.qextra&&m.doneBy===pid&&(m.doneAt||0)>=sod()).length;
+const QUIZ_CHANCE='quiz-chance';
+const chancesQuiz=pid=>Math.max(0,S.redemptions.filter(r=>r.reward===QUIZ_CHANCE&&r.who===pid).length-S.missions.filter(m=>m.quiz&&m.qextra&&m.doneBy===pid).length);
 let qz=null;
 function renderQuiz(){
   const el=$('#qzArea');if(!el||qz)return;
-  const usadas=me?partidasHoje(me):0,rest=Math.max(0,QUIZ_LIM-usadas);
-  el.innerHTML=`<div class="qzInfo"><b class="bung">Show de perguntas</b><p>10 perguntas. Cada acerto vale <b style="color:var(--cash)">${money(QUIZ_VALOR)}</b>. Errou, perde o que juntou. Pode <b>parar</b> a qualquer hora e levar o acumulado.</p><p class="meta">${me?`Partidas hoje: ${usadas} de ${QUIZ_LIM}${rest?'':' · volte amanhã'}`:'Entre com o seu jogador para jogar.'}</p></div>
+  const usadas=me?partidasHoje(me):0,ch=me?chancesQuiz(me):0,rest=Math.max(0,QUIZ_LIM-usadas)+ch;
+  el.innerHTML=`<div class="qzInfo"><b class="bung">Show de perguntas</b><p>10 perguntas. Cada acerto vale <b style="color:var(--cash)">${money(QUIZ_VALOR)}</b>. Errou, perde o que juntou. Pode <b>parar</b> a qualquer hora e levar o acumulado.</p><p class="meta">${me?`Partidas grátis hoje: ${Math.min(usadas,QUIZ_LIM)} de ${QUIZ_LIM}${ch?` · <b style="color:var(--sun)">${ch} chance(s) extra</b>`:''}${rest?'':' · volte amanhã ou compre uma chance extra na Loja'}`:'Entre com o seu jogador para jogar.'}</p></div>
   <p class="gsec">Escolha o tema</p><div class="qzTemas">${[...Object.keys(QZ),'Matemática'].map(t=>`<button class="qzT" data-qtema="${esc(t)}" ${!me||!rest?'disabled':''}>${esc(t)}</button>`).join('')}</div>
   ${(()=>{const L=S.missions.filter(m=>m.quiz).sort((a,b)=>b.doneAt-a.doneAt).slice(0,8);return L.length?`<p class="gsec">Últimas partidas</p>${L.map(m=>`<div class="li">${esc(((P(m.doneBy)||{}).name||'').split(' ')[0])} · ${esc(m.qtema||'')} · ${m.qacertos||0} acerto(s) <span class="rew" style="font-size:13px;${pay(m)?'':'color:var(--pink)'}">${pay(m)?'+'+money(pay(m)):'perdeu'}</span></div>`).join('')}`:''})()}`;
 }
 function iniciarQuiz(tema){
-  if(!needMe()||bloqueado())return;if(partidasHoje(me)>=QUIZ_LIM){toast('Limite de partidas de hoje atingido');return}
+  if(!needMe()||bloqueado())return;const extra=partidasHoje(me)>=QUIZ_LIM;if(extra&&!chancesQuiz(me)){toast('Acabaram as partidas de hoje. Compre uma chance extra na Loja.');return}
   const base=tema==='Matemática'?contas():embaralhar(QZ[tema]).slice(0,10);
-  qz={tema,i:0,acc:0,qs:base.map(([q,o])=>{const op=embaralhar(o);return{q,op,c:op.indexOf(o[0])}})};pergunta();
+  qz={tema,extra,i:0,acc:0,qs:base.map(([q,o])=>{const op=embaralhar(o);return{q,op,c:op.indexOf(o[0])}})};pergunta();
 }
 function pergunta(){
   const el=$('#qzArea'),Q=qz.qs[qz.i],prox=(qz.i+1)*QUIZ_VALOR;
@@ -1022,7 +1024,7 @@ function responder(k){
 }
 function fimQuiz(ganhou){
   const t=qz.tema,ac=ganhou?qz.acc/QUIZ_VALOR:qz.i,val=ganhou?qz.acc:0,ag=Date.now();
-  put('missions',uid(),{title:`Quiz: ${t}`,cat:'Pessoal',reward:val,paid:val,stars:Math.max(1,Math.min(5,Math.ceil(ac/2))),who:me,status:'feita',doneBy:me,doneAt:ag,log:true,quiz:true,qtema:t,qacertos:ac,createdAt:ag});
+  put('missions',uid(),{title:`Quiz: ${t}`,cat:'Pessoal',reward:val,paid:val,stars:Math.max(1,Math.min(5,Math.ceil(ac/2))),who:me,status:'feita',doneBy:me,doneAt:ag,log:true,quiz:true,qtema:t,qacertos:ac,createdAt:ag,...(qz.extra?{qextra:true}:{})});
   const total=qz.qs.length;qz=null;
   if(val)celebrate(ac===total?'Gabaritou!':'Levou o prêmio',val);
   $('#qzArea').innerHTML=`<div class="qzInfo" style="text-align:center"><b class="bung" style="font-size:24px;color:${val?'var(--cash)':'var(--pink)'}">${val?'+'+money(val):'Errou!'}</b><p>${val?`Você acertou ${ac} pergunta(s) e levou ${money(val)} para a carteira.`:`Você tinha juntado ${money(ac*QUIZ_VALOR)} e perdeu tudo. Na próxima, pare antes!`}</p><button class="btn" id="qzVolta" style="margin-top:10px">Voltar aos temas</button></div>`;
@@ -1311,7 +1313,7 @@ document.addEventListener('click',e=>{
   else if(d.new==='reward')rewardForm();
   else if(d.got){const g=S.grocery.find(x=>x.id===d.got);if(g)put('grocery',g.id,{...strip(g),got:!g.got})}
   else if(d.gdel){const g=S.grocery.find(x=>x.id===d.gdel);if(!g)return;del('grocery',g.id);toast('Item removido',()=>put('grocery',g.id,strip(g)))}
-  else if(d.buy){if(!needMe()||bloqueado())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost||usoNoPeriodo(r,me))return;const id=uid();put('redemptions',id,{reward:r.id,title:r.title,cost:r.cost,who:me,at:Date.now()});celebrate('Prêmio resgatado',0);$('#winC').textContent=r.title;toast('Resgatado: '+r.title,()=>del('redemptions',id))}
+  else if(d.buy){if(!needMe()||bloqueado())return;const r=S.rewards.find(x=>x.id===d.buy);if(!r||cash(me)<r.cost||usoNoPeriodo(r,me))return;const id=uid();put('redemptions',id,{reward:r.id,title:r.title,cost:r.cost,who:me,at:Date.now()});celebrate('Prêmio resgatado',0);$('#winC').textContent=r.title;if(r.id===QUIZ_CHANCE)toast('Chance extra liberada! Vá à aba Quiz.');else toast('Resgatado: '+r.title,()=>del('redemptions',id))}
   else if(d.redit)rewardForm(S.rewards.find(x=>x.id===d.redit));
   else if(d.rdel){const r=S.rewards.find(x=>x.id===d.rdel);if(!r)return;del('rewards',r.id);toast('Prêmio apagado',()=>put('rewards',r.id,strip(r)))}
   else if(d.me){const p=P(d.me);if(!p)return;if(p.id===me)close();else pinForm(p)}
