@@ -82,6 +82,12 @@ body.preso nav{z-index:4}
 .menu{display:grid;gap:8px;margin-top:6px}.menu .btn{width:100%}
 .it b .natal{display:inline-block;font-family:Rubik;font-size:10px;font-weight:700;color:#fff;background:#c8213a;border-radius:6px;padding:1px 5px;margin-bottom:2px}
 .hist{display:grid;gap:6px}.hi{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px;color:var(--mut)}.hi .av{width:34px;height:34px;flex:none}
+.qzInfo{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px 16px}.qzInfo p{margin:6px 0 0}
+.qzTemas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.qzT{border:2px solid var(--line);background:linear-gradient(135deg,#2b1450,#3b0d4f);color:var(--ink);border-radius:16px;padding:14px 12px;min-height:60px;font-weight:700;text-align:left}.qzT:disabled{opacity:.4}
+.qzTop{display:flex;justify-content:space-between;align-items:center}.qzBar{height:8px;border-radius:5px;background:#100621;margin:8px 0 12px;overflow:hidden}.qzBar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--sun))}
+.qzAcc{display:flex;gap:10px;align-items:baseline;background:#100621;border-radius:14px;padding:10px 14px}.qzAcc span{color:var(--mut);font-size:13px}.qzAcc b{font-size:26px;color:var(--cash)}.qzAcc small{margin-left:auto;color:var(--mut)}
+.qzQ{font-size:20px;line-height:1.3;margin:16px 0 12px}.qzOps{display:grid;gap:8px}.qzO{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:14px;padding:12px 14px;min-height:54px;font-size:16px}.qzO b{font-family:Bungee;color:var(--sun);width:22px}.qzO.cert{border-color:var(--cash);background:#0f3a26}.qzO.err{border-color:var(--pink);background:#4a0f2a}
+nav button{font-size:11px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}
 .tag.priv{background:#5a1240;color:#ffd0e4}
 .rk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -220,6 +226,10 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 <div class="feed"><h2 class="bung" style="font-size:18px;margin:0 0 6px">Últimas façanhas</h2><ul id="feed"></ul></div>
 </section>
 
+<section id="tab-quiz" hidden>
+<div class="bar"><h2>Quiz</h2></div>
+<div id="qzArea"></div>
+</section>
 <section id="tab-loja" hidden>
 <div class="bar"><h2>Loja</h2><button class="btn" data-new="reward">+ Prêmio</button></div>
 <div class="fer" style="margin:0 0 12px;border-style:solid;border-color:var(--pink)"><div style="flex:1"><b class="bung">Guarda-roupa</b><div class="meta">Compre roupas e mude o visual do seu avatar.</div></div><button class="btn sm" id="grOpen">Vestir</button></div>
@@ -233,7 +243,7 @@ input,select{background:#100621;border:2px solid var(--line);border-radius:12px;
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:#120726;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5;transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
-nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{background:none;border:0;padding:10px 4px 12px;min-height:60px;color:var(--mut);font-size:12px;font-weight:700;display:grid;justify-items:center;gap:3px}
 nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--pink)}
@@ -262,6 +272,7 @@ nav button.on{color:var(--pink)}
 <button data-tab="missoes" class="on"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 16.8 6.1 20l1.3-6.5L2.5 8.9l6.6-.8z"/></svg>Missões</button>
 <button data-tab="mercado"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Mercado</button>
 <button data-tab="ranking"><svg viewBox="0 0 24 24"><path d="M4 20V12h4v8M10 20V6h4v14M16 20v-5h4v5"/></svg>Ranking</button>
+<button data-tab="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>Quiz</button>
 <button data-tab="loja"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1z"/></svg>Loja</button>
 </div></nav>
 
@@ -613,7 +624,7 @@ function render(){
     $('#meStars').innerHTML=starStr(weekStars(p.id));
     $('#meLvl').textContent='Nível '+l+' · '+(nextAt(l)-xp)+' XP p/ subir';
   }else{$('#meCash').textContent=money(0);$('#meStars').innerHTML=starStr(0);$('#meLvl').textContent=''}
-  renderMissions();renderGrocery();renderRank();renderShop();decifrarTodas();setTimeout(checarNovas,400);
+  renderMissions();renderGrocery();renderRank();renderShop();renderQuiz();decifrarTodas();setTimeout(checarNovas,400);
 }
 function dueTag(m){if(!m.due||m.status==='feita')return '';const t=today();
   if(m.due<t)return '<span class="tag late">Atrasada · paga metade</span>';
@@ -817,6 +828,205 @@ const LIM={dia:'1 por dia',semana:'1 por semana'};
 function usoNoPeriodo(r,pid){if(!r.limit)return 0;const desde=r.limit==='dia'?sod():inicioSemana();return S.redemptions.filter(x=>x.reward===r.id&&x.who===pid&&(x.at||0)>=desde).length}
 const adulto=()=>{const p=P(me);return !!p&&/^(pai|mãe|mae)$/i.test(p.role||'')};
 const paraMimR=r=>!r.para||!r.para.length||r.para.includes(me);
+/* ---------- Quiz: 10 perguntas, R$ 10 por acerto; errou perde o acumulado; pode parar e levar ---------- */
+const QUIZ_VALOR=10,QUIZ_LIM=3;
+const QZ={
+ 'Conhecimentos gerais':[
+  ['Quantos dias tem um ano bissexto?',['366','365','364','360']],
+  ['Que cor resulta da mistura de azul com amarelo?',['Verde','Roxo','Laranja','Marrom']],
+  ['Quantas horas tem um dia?',['24','12','20','48']],
+  ['Que instrumento mede a temperatura?',['Termômetro','Balança','Bússola','Régua']],
+  ['Quantos lados tem um hexágono?',['6','5','7','8']],
+  ['Qual é o maior planeta do Sistema Solar?',['Júpiter','Saturno','Terra','Netuno']],
+  ['Em que mês se comemora o Natal?',['Dezembro','Novembro','Janeiro','Outubro']],
+  ['Quantos meses do ano têm 31 dias?',['7','6','5','8']],
+  ['Qual é o idioma oficial do Brasil?',['Português','Espanhol','Inglês','Tupi']],
+  ['Quantos minutos tem uma hora?',['60','100','30','90']],
+  ['Qual destes animais é um mamífero?',['Golfinho','Tubarão','Pinguim','Sapo']],
+  ['Qual é a capital do Brasil?',['Brasília','Rio de Janeiro','São Paulo','Salvador']],
+  ['Quantas cores tem o arco-íris?',['7','5','6','9']],
+  ['Que objeto aponta sempre para o norte?',['Bússola','Relógio','Termômetro','Lupa']],
+  ['Quantos jogadores de cada time ficam em campo no futebol?',['11','10','9','12']],
+  ['O que as abelhas produzem?',['Mel','Leite','Seda','Cera de vela']],
+  ['Qual é o satélite natural da Terra?',['Lua','Sol','Marte','Vênus']],
+  ['Quantos zeros tem o número um milhão?',['6','5','7','9']],
+  ['Qual oceano banha o litoral do Brasil?',['Atlântico','Pacífico','Índico','Ártico']],
+  ['Qual é a estação do ano mais quente?',['Verão','Inverno','Outono','Primavera']],
+ ],
+ 'Ciências':[
+  ['Que gás as plantas absorvem do ar para fazer fotossíntese?',['Gás carbônico','Oxigênio','Hélio','Hidrogênio']],
+  ['Qual é o maior órgão do corpo humano?',['Pele','Fígado','Coração','Cérebro']],
+  ['A quantos graus Celsius a água ferve ao nível do mar?',['100','50','80','120']],
+  ['Qual planeta é chamado de Planeta Vermelho?',['Marte','Vênus','Júpiter','Mercúrio']],
+  ['Quantos ossos tem o corpo de um adulto?',['206','106','306','250']],
+  ['Qual órgão bombeia o sangue pelo corpo?',['Coração','Pulmão','Estômago','Rim']],
+  ['Qual é a estrela mais próxima da Terra?',['Sol','Lua','Estrela Dalva','Polar']],
+  ['Quando a água vira gelo, ela fica em qual estado?',['Sólido','Líquido','Gasoso','Plasma']],
+  ['A lagarta se transforma em qual animal?',['Borboleta','Abelha','Besouro','Libélula']],
+  ['Qual vitamina o corpo produz com a luz do sol?',['Vitamina D','Vitamina C','Vitamina A','Vitamina B12']],
+  ['Quantos planetas tem o Sistema Solar?',['8','9','7','10']],
+  ['Que força nos mantém presos ao chão?',['Gravidade','Magnetismo','Atrito','Eletricidade']],
+  ['Qual destes animais é um anfíbio?',['Sapo','Cobra','Jacaré','Tartaruga']],
+  ['Qual é a fórmula química da água?',['H2O','CO2','O2','NaCl']],
+  ['Que parte da planta fica embaixo da terra e absorve água?',['Raiz','Folha','Flor','Caule']],
+  ['Quantos dentes tem a dentição completa de um adulto?',['32','28','20','36']],
+  ['Onde o som viaja mais rápido?',['Na água','No ar','No vácuo','É igual em todos']],
+  ['Qual é o planeta mais perto do Sol?',['Mercúrio','Vênus','Terra','Marte']],
+  ['Qual gás precisamos respirar para viver?',['Oxigênio','Gás carbônico','Nitrogênio','Hélio']],
+  ['Qual destes animais é um inseto?',['Formiga','Aranha','Escorpião','Minhoca']],
+ ],
+ 'Geografia':[
+  ['Qual é o maior país do mundo em área?',['Rússia','Canadá','China','Brasil']],
+  ['Qual é o maior estado do Brasil?',['Amazonas','Pará','Mato Grosso','Minas Gerais']],
+  ['Qual é o rio com maior volume de água do mundo?',['Amazonas','Nilo','São Francisco','Mississippi']],
+  ['Em que continente fica o Egito?',['África','Ásia','Europa','Oceania']],
+  ['Qual é a capital da Argentina?',['Buenos Aires','Santiago','Montevidéu','Lima']],
+  ['Quantos estados tem o Brasil, sem contar o Distrito Federal?',['26','27','25','24']],
+  ['Qual é o maior oceano do mundo?',['Pacífico','Atlântico','Índico','Ártico']],
+  ['Qual país tem o formato de uma bota?',['Itália','Espanha','Grécia','Chile']],
+  ['Em qual região do Brasil fica a Bahia?',['Nordeste','Sudeste','Norte','Sul']],
+  ['Qual é a capital de Portugal?',['Lisboa','Porto','Madri','Coimbra']],
+  ['Qual é a montanha mais alta do mundo?',['Everest','Kilimanjaro','Aconcágua','Pico da Neblina']],
+  ['Qual é o maior deserto quente do mundo?',['Saara','Atacama','Gobi','Kalahari']],
+  ['Em que país fica a Torre Eiffel?',['França','Itália','Inglaterra','Alemanha']],
+  ['Qual é a capital do Rio Grande do Sul?',['Porto Alegre','Florianópolis','Curitiba','Pelotas']],
+  ['Qual destes países faz fronteira com o Brasil?',['Uruguai','Chile','Equador','México']],
+  ['Qual é a capital do Japão?',['Tóquio','Pequim','Seul','Osaka']],
+  ['Bauru fica em qual estado?',['São Paulo','Minas Gerais','Paraná','Goiás']],
+  ['Qual é o país mais populoso da América do Sul?',['Brasil','Argentina','Colômbia','Peru']],
+  ['Que linha imaginária divide a Terra em hemisférios norte e sul?',['Linha do Equador','Trópico de Capricórnio','Meridiano de Greenwich','Círculo Polar']],
+  ['Qual é a capital de São Paulo?',['São Paulo','Campinas','Santos','Bauru']],
+ ],
+ 'História do Brasil':[
+  ['Em que ano os portugueses chegaram ao Brasil?',['1500','1492','1600','1822']],
+  ['Quem comandou a frota portuguesa que chegou ao Brasil em 1500?',['Pedro Álvares Cabral','Cristóvão Colombo','Vasco da Gama','Dom Pedro I']],
+  ['Em que ano foi a Independência do Brasil?',['1822','1500','1889','1888']],
+  ['Quem proclamou a Independência do Brasil?',['Dom Pedro I','Dom Pedro II','Tiradentes','Deodoro da Fonseca']],
+  ['Qual lei acabou com a escravidão no Brasil?',['Lei Áurea','Lei do Ventre Livre','Lei dos Sexagenários','Constituição']],
+  ['Em que ano a Lei Áurea foi assinada?',['1888','1822','1889','1900']],
+  ['Quem assinou a Lei Áurea?',['Princesa Isabel','Dom Pedro I','Getúlio Vargas','Tiradentes']],
+  ['Em que ano foi proclamada a República?',['1889','1822','1888','1930']],
+  ['Qual era a capital do Brasil antes de Brasília?',['Rio de Janeiro','São Paulo','Salvador','Belo Horizonte']],
+  ['Em que ano Brasília foi inaugurada?',['1960','1950','1970','1889']],
+  ['Em que dia se comemora a Independência do Brasil?',['7 de setembro','15 de novembro','21 de abril','1º de janeiro']],
+  ['Qual presidente construiu Brasília?',['Juscelino Kubitschek','Getúlio Vargas','Deodoro da Fonseca','Dom Pedro II']],
+  ['Qual foi a primeira capital do Brasil?',['Salvador','Rio de Janeiro','São Paulo','Recife']],
+  ['Qual árvore deu nome ao Brasil?',['Pau-brasil','Ipê','Jacarandá','Araucária']],
+  ['Em que dia se comemora a Proclamação da República?',['15 de novembro','7 de setembro','21 de abril','12 de outubro']],
+  ['Tiradentes ficou conhecido por liderar qual movimento?',['Inconfidência Mineira','Independência','Abolição','Revolução Farroupilha']],
+  ['Quem foi o primeiro presidente do Brasil?',['Deodoro da Fonseca','Getúlio Vargas','Juscelino Kubitschek','Dom Pedro II']],
+ ],
+ 'Animais':[
+  ['Qual é o maior animal do mundo?',['Baleia-azul','Elefante','Girafa','Tubarão-baleia']],
+  ['Qual é o animal terrestre mais rápido?',['Guepardo','Leão','Cavalo','Avestruz']],
+  ['Quantas patas tem uma aranha?',['8','6','10','4']],
+  ['Quantas patas tem um inseto?',['6','8','4','10']],
+  ['Que animal é chamado de "rei da selva"?',['Leão','Tigre','Elefante','Gorila']],
+  ['Qual é a comida preferida do panda?',['Bambu','Peixe','Banana','Mel']],
+  ['Qual destes animais bota ovos?',['Galinha','Vaca','Cachorro','Gato']],
+  ['Qual é o maior felino do mundo?',['Tigre','Leão','Onça-pintada','Leopardo']],
+  ['Como se chama o filhote do cavalo?',['Potro','Bezerro','Cabrito','Leitão']],
+  ['Qual destas aves não voa?',['Avestruz','Águia','Pombo','Beija-flor']],
+  ['Qual animal muda de cor para se camuflar?',['Camaleão','Coelho','Tartaruga','Coruja']],
+  ['Quantos corações tem um polvo?',['3','1','2','4']],
+  ['Qual é o único mamífero que voa de verdade?',['Morcego','Esquilo-voador','Pinguim','Avestruz']],
+  ['Onde vive o pinguim-imperador?',['Antártida','Amazônia','Saara','Ártico']],
+  ['Qual animal tem tromba?',['Elefante','Rinoceronte','Hipopótamo','Girafa']],
+  ['Qual destes animais é herbívoro?',['Girafa','Leão','Tubarão','Lobo']],
+  ['O girino cresce e vira qual animal?',['Sapo','Peixe','Lagarto','Cobra']],
+  ['Que animal tem listras pretas e brancas?',['Zebra','Girafa','Onça','Panda']],
+  ['Como se chama o filhote da vaca?',['Bezerro','Potro','Cordeiro','Filhote de lobo']],
+  ['Qual destes animais é um réptil?',['Jacaré','Sapo','Golfinho','Pinguim']],
+ ],
+ 'Filmes e desenhos':[
+  ['Em "Procurando Nemo", que tipo de peixe é o Nemo?',['Peixe-palhaço','Peixe-cirurgião','Baiacu','Tubarão']],
+  ['Em "Toy Story", qual é o nome do boneco cowboy?',['Woody','Buzz','Rex','Slinky']],
+  ['Em "Toy Story", qual é o nome do astronauta de brinquedo?',['Buzz Lightyear','Woody','Zurg','Bala no Alvo']],
+  ['Em "O Rei Leão", qual é o nome do filho do Mufasa?',['Simba','Scar','Timão','Nala']],
+  ['Em "Frozen", qual é o nome do boneco de neve?',['Olaf','Sven','Kristoff','Hans']],
+  ['Em "Frozen", qual é o nome da irmã da Elsa?',['Anna','Ariel','Bela','Moana']],
+  ['Em "Moana", qual é o nome do semideus?',['Maui','Tamatoa','Hércules','Pua']],
+  ['Em "Divertida Mente", qual emoção é azul?',['Tristeza','Alegria','Raiva','Medo']],
+  ['Em "Carros", qual é o nome do carro de corrida vermelho?',['Relâmpago McQueen','Mate','Sally','Doc Hudson']],
+  ['Em "Shrek", qual animal é o melhor amigo do Shrek?',['Burro','Gato','Dragão','Cavalo']],
+  ['Qual estúdio fez o filme "Toy Story"?',['Pixar','DreamWorks','Illumination','Studio Ghibli']],
+  ['Em "Encanto", qual é o sobrenome da família?',['Madrigal','Rivera','Pêra','Hamada']],
+  ['Em "Viva – A Vida É uma Festa", que instrumento o Miguel toca?',['Violão','Piano','Bateria','Flauta']],
+  ['Em "Monstros S.A.", qual é o nome do monstro grande, azul e peludo?',['Sulley','Mike','Randall','Boo']],
+  ['Em "Meu Malvado Favorito", como se chamam os ajudantes amarelos?',['Minions','Smurfs','Gremlins','Ewoks']],
+  ['Em "Ratatouille", o ratinho Remy sonha em ser o quê?',['Cozinheiro','Cantor','Médico','Piloto']],
+  ['Em "Up – Altas Aventuras", o que faz a casa voar?',['Balões','Um foguete','Um helicóptero','Asas']],
+  ['Em "A Pequena Sereia", qual é o nome da sereia?',['Ariel','Úrsula','Jasmine','Aurora']],
+  ['Em "Zootopia", que animal é a policial Judy Hopps?',['Coelha','Raposa','Gata','Ovelha']],
+  ['Em "Kung Fu Panda", qual é o nome do panda?',['Po','Shifu','Tigresa','Oogway']],
+  ['Em "Detona Ralph", qual é o nome da menina corredora?',['Vanellope','Felix','Calhoun','Elsa']],
+  ['Em "Aladdin", qual é o nome do macaquinho?',['Abu','Rajah','Iago','Gênio']],
+  ['Em "Branca de Neve", quantos anões aparecem?',['7','5','6','9']],
+  ['Em "Os Incríveis", a mãe da família é muito elástica. Qual é o nome de heroína dela?',['Mulher-Elástica','Gelado','Flecha','Violeta']],
+ ],
+ 'Esportes':[
+  ['Quantos jogadores um time de vôlei tem em quadra?',['6','5','7','11']],
+  ['Quantos jogadores um time de basquete tem em quadra?',['5','6','7','4']],
+  ['Como se chama o campeonato mundial de seleções de futebol?',['Copa do Mundo','Libertadores','Champions League','Brasileirão']],
+  ['Quantos pontos vale uma cesta de longe, atrás da linha, no basquete?',['3','2','1','4']],
+  ['Em que jogo existe o "xeque-mate"?',['Xadrez','Damas','Pôquer','Dominó']],
+  ['Que jogador brasileiro ficou conhecido como "Rei do Futebol"?',['Pelé','Ronaldo','Zico','Garrincha']],
+  ['Quantos anéis tem o símbolo das Olimpíadas?',['5','4','6','7']],
+  ['Quanto tempo dura um jogo de futebol no tempo normal?',['90 minutos','60 minutos','80 minutos','120 minutos']],
+  ['Em que esporte Ayrton Senna foi campeão mundial?',['Fórmula 1','Tênis','Futebol','Ciclismo']],
+  ['Uma maratona tem cerca de quantos quilômetros?',['42 km','21 km','10 km','50 km']],
+  ['Em qual esporte se luta em um tatame e se usa faixa colorida?',['Judô','Natação','Vôlei','Tênis']],
+  ['Em que esporte se usa raquete e uma peteca?',['Badminton','Tênis','Squash','Pingue-pongue']],
+  ['Quantos sets um time precisa vencer para ganhar um jogo de vôlei?',['3','2','4','5']],
+  ['Em que esporte se usa taco e se tenta acertar a bola num buraco?',['Golfe','Hóquei','Beisebol','Críquete']],
+  ['Qual é o estilo de natação em que se nada de barriga para cima?',['Costas','Crawl','Peito','Borboleta']],
+ ],
+};
+function contas(){const out=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  for(let i=0;i<10;i++){const t=i<3?r(0,1):i<7?r(0,3):r(2,4);let q,a;
+    if(t===0){const x=r(10,99),y=r(10,99);q=`Quanto é ${x} + ${y}?`;a=x+y}
+    else if(t===1){const x=r(30,150),y=r(5,x-1);q=`Quanto é ${x} − ${y}?`;a=x-y}
+    else if(t===2){const x=r(2,10),y=r(2,10);q=`Quanto é ${x} × ${y}?`;a=x*y}
+    else if(t===3){const y=r(2,10),a0=r(2,12);q=`Quanto é ${a0*y} ÷ ${y}?`;a=a0}
+    else{const x=r(3,9),y=r(11,19);q=`Quanto é ${x} × ${y}?`;a=x*y}
+    const d=new Set([a]);while(d.size<4){const v=a+r(-10,10);if(v>=0&&v!==a)d.add(v)}
+    out.push([q,[...d].map(String)])}
+  return out}
+const embaralhar=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const partidasHoje=pid=>S.missions.filter(m=>m.quiz&&m.doneBy===pid&&(m.doneAt||0)>=sod()).length;
+let qz=null;
+function renderQuiz(){
+  const el=$('#qzArea');if(!el||qz)return;
+  const usadas=me?partidasHoje(me):0,rest=Math.max(0,QUIZ_LIM-usadas);
+  el.innerHTML=`<div class="qzInfo"><b class="bung">Show de perguntas</b><p>10 perguntas. Cada acerto vale <b style="color:var(--cash)">${money(QUIZ_VALOR)}</b>. Errou, perde o que juntou. Pode <b>parar</b> a qualquer hora e levar o acumulado.</p><p class="meta">${me?`Partidas hoje: ${usadas} de ${QUIZ_LIM}${rest?'':' · volte amanhã'}`:'Entre com o seu jogador para jogar.'}</p></div>
+  <p class="gsec">Escolha o tema</p><div class="qzTemas">${[...Object.keys(QZ),'Matemática'].map(t=>`<button class="qzT" data-qtema="${esc(t)}" ${!me||!rest?'disabled':''}>${esc(t)}</button>`).join('')}</div>
+  ${(()=>{const L=S.missions.filter(m=>m.quiz).sort((a,b)=>b.doneAt-a.doneAt).slice(0,8);return L.length?`<p class="gsec">Últimas partidas</p>${L.map(m=>`<div class="li">${esc(((P(m.doneBy)||{}).name||'').split(' ')[0])} · ${esc(m.qtema||'')} · ${m.qacertos||0} acerto(s) <span class="rew" style="font-size:13px;${pay(m)?'':'color:var(--pink)'}">${pay(m)?'+'+money(pay(m)):'perdeu'}</span></div>`).join('')}`:''})()}`;
+}
+function iniciarQuiz(tema){
+  if(!needMe()||bloqueado())return;if(partidasHoje(me)>=QUIZ_LIM){toast('Limite de partidas de hoje atingido');return}
+  const base=tema==='Matemática'?contas():embaralhar(QZ[tema]).slice(0,10);
+  qz={tema,i:0,acc:0,qs:base.map(([q,o])=>{const op=embaralhar(o);return{q,op,c:op.indexOf(o[0])}})};pergunta();
+}
+function pergunta(){
+  const el=$('#qzArea'),Q=qz.qs[qz.i],prox=(qz.i+1)*QUIZ_VALOR;
+  el.innerHTML=`<div class="qzTop"><span class="tag">${esc(qz.tema)}</span><span class="meta">Pergunta ${qz.i+1} de ${qz.qs.length}</span></div>
+  <div class="qzBar"><i style="width:${qz.i/qz.qs.length*100}%"></i></div>
+  <div class="qzAcc"><span>Acumulado</span><b class="bung">${money(qz.acc)}</b><small>acertando: ${money(prox)}</small></div>
+  <h3 class="qzQ">${esc(Q.q)}</h3><div class="qzOps">${Q.op.map((o,k)=>`<button class="qzO" data-qop="${k}"><b>${'ABCD'[k]}</b>${esc(o)}</button>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="qzParar" style="flex:1" ${qz.acc?'':'disabled'}>Parar e levar ${money(qz.acc)}</button></div>`;
+}
+function responder(k){
+  const Q=qz.qs[qz.i],ok=k===Q.c,bs=[...document.querySelectorAll('.qzO')];bs.forEach(b=>b.disabled=true);
+  bs[Q.c].classList.add('cert');if(!ok)bs[k].classList.add('err');$('#qzParar').disabled=true;
+  setTimeout(()=>{if(!ok)return fimQuiz(false);qz.acc+=QUIZ_VALOR;qz.i++;if(qz.i>=qz.qs.length)fimQuiz(true);else pergunta()},ok?700:1300);
+}
+function fimQuiz(ganhou){
+  const t=qz.tema,ac=ganhou?qz.acc/QUIZ_VALOR:qz.i,val=ganhou?qz.acc:0,ag=Date.now();
+  put('missions',uid(),{title:`Quiz: ${t}`,cat:'Pessoal',reward:val,paid:val,stars:Math.max(1,Math.min(5,Math.ceil(ac/2))),who:me,status:'feita',doneBy:me,doneAt:ag,log:true,quiz:true,qtema:t,qacertos:ac,createdAt:ag});
+  const total=qz.qs.length;qz=null;
+  if(val)celebrate(ac===total?'Gabaritou!':'Levou o prêmio',val);
+  $('#qzArea').innerHTML=`<div class="qzInfo" style="text-align:center"><b class="bung" style="font-size:24px;color:${val?'var(--cash)':'var(--pink)'}">${val?'+'+money(val):'Errou!'}</b><p>${val?`Você acertou ${ac} pergunta(s) e levou ${money(val)} para a carteira.`:`Você tinha juntado ${money(ac*QUIZ_VALOR)} e perdeu tudo. Na próxima, pare antes!`}</p><button class="btn" id="qzVolta" style="margin-top:10px">Voltar aos temas</button></div>`;
+}
 function renderHist(){
   const el=$('#lHist');if(!el)return;
   const L=S.redemptions.filter(r=>!r.multa).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);
@@ -1067,10 +1277,14 @@ function rewardForm(r){
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tab){document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));['missoes','mercado','ranking','loja'].forEach(t=>$('#tab-'+t).hidden=t!==d.tab);try{history.replaceState(null,'','#'+d.tab)}catch(_){}scrollTo(0,0)}
+  if(d.tab){document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));['missoes','mercado','ranking','quiz','loja'].forEach(t=>$('#tab-'+t).hidden=t!==d.tab);try{history.replaceState(null,'','#'+d.tab)}catch(_){}scrollTo(0,0)}
   else if(d.f){filter=d.f;renderMissions()}
   else if(d.rm){rankMode=d.rm;renderRank()}
   else if(d.done)complete(d.done);
+  else if(d.qtema)iniciarQuiz(d.qtema);
+  else if(d.qop!=null&&qz)responder(+d.qop);
+  else if(b.id==='qzParar'&&qz){if(qz.acc)fimQuiz(true)}
+  else if(b.id==='qzVolta'){renderQuiz()}
   else if(d.estorno){if(!adulto())return;const r=S.redemptions.find(x=>x.id===d.estorno);if(!r)return;
     open(`<h2>Estornar compra?</h2><p>${esc((P(r.who)||{}).name||'')} recebe de volta <b style="color:var(--cash)">${money(r.cost)}</b> por “${esc((r.title||'').replace(/^Roupa:\s*/,''))}”.${r.item?' A peça sai do guarda-roupa.':''}</p><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Voltar</button><button class="btn" id="estOk" style="flex:1">Estornar</button></div>`);
     $('#estOk').onclick=()=>{const p=P(r.who);del('redemptions',r.id);if(r.item&&p){const a=avDe(p);let m=false;for(const k in a.equip){if(a.equip[k]===r.item&&!possui(r.who,r.item)){a.equip[k]=(AV0.equip[k]||'');m=true}}if(m)put('players',p.id,{...strip(P(p.id)),avatar:a})}close();toast('Compra estornada')}}
@@ -1118,7 +1332,7 @@ document.addEventListener('click',e=>{
     put('missions',uid(),{title:'Corrida ao mercado ('+got.length+(got.length>1?' itens':' item')+')',cat:'Mercado',reward:amt,stars:Math.min(5,1+Math.floor(got.length/6)),who:me,status:'feita',doneBy:me,doneAt:now,log:true,createdAt:now});celebrate('Compra feita',amt)}
 });
 $('#gForm').onsubmit=e=>{e.preventDefault();const n=$('#gName').value.trim();if(!n)return;put('grocery',uid(),{name:n,sec:$('#gSec').value,got:false,at:Date.now(),by:me||null});$('#gName').value='';$('#gName').focus()};
-const h=location.hash.slice(1);if(['missoes','mercado','ranking','loja'].includes(h))document.querySelector(`[data-tab="${h}"]`).click();
+const h=location.hash.slice(1);if(['missoes','mercado','ranking','quiz','loja'].includes(h))document.querySelector(`[data-tab="${h}"]`).click();
 
 /* ---------- Dropbox: sincronização entre os aparelhos da família ----------
    Pasta do app no Dropbox (Aplicativos/GTF-SouzaCity):
