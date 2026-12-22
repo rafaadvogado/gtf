@@ -1339,8 +1339,16 @@ spl.onclick=hideSplash;
 /* missões automáticas: creditadas sozinhas a cada dia (id fixo por dia: dois aparelhos nunca pagam em dobro) */
 function autoCumprir(){
   const autoP=id=>{const p=P(id);return !!(p&&p.autoConclui)};
-  const A=S.missions.filter(m=>(m.auto||autoP(m.who))&&m.status==='ativa'&&!m.log&&!m.boss&&!m.team&&P(m.who));if(!A.length)return;
   let mud=false;const ag=nowIso();
+  /* equipe: a parte de quem conclui sozinho (Liz) já entra marcada; se fechar a equipe, a missão é concluída */
+  for(const m of S.missions.filter(m=>m.team&&m.status==='ativa'&&!m.log)){
+    const auto=(m.members||[]).filter(autoP);if(!auto.length)continue;
+    for(const pid of auto){const id=m.id+'_'+pid;if(!S.parts.some(x=>x.id===id)&&!meta.excluidos[id]){S.parts.push({id,mission:m.id,who:pid,at:Date.now(),_m:ag});mud=true}}
+    const ps=S.parts.filter(x=>x.mission===m.id).map(x=>x.who);
+    if((m.members||[]).every(i=>ps.includes(i))){Object.assign(m,{status:'feita',doneBy:auto[0],doneAt:Date.now(),paid:latePay(m),_m:ag});mud=true}
+  }
+  const A=S.missions.filter(m=>(m.auto||autoP(m.who))&&m.status==='ativa'&&!m.log&&!m.boss&&!m.team&&P(m.who));
+  if(!A.length){if(mud){guardar();render();agendarSync()}return}
   for(const m of A){
     if(!m.repeat&&!m.auto){const bn=bonus(m.who);Object.assign(m,{status:'feita',doneBy:m.who,doneAt:Date.now(),paid:(+m.reward||0)*bn,accepted:true,_m:ag});mud=true;continue}
     const ini=m.createdAt?new Date(m.createdAt).setHours(0,0,0,0):0;
